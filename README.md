@@ -1,13 +1,21 @@
-# Vigia — el agente que cuida tu servidor y tu web
+# Timepatch — el agente que cuida tu servidor y tu web
 
-Vigia vigila servidores VPS con WordPress de negocios pequeños: disco,
+Timepatch vigila servidores VPS con WordPress de negocios pequeños: disco,
 caídas, versiones de WordPress/plugins/temas, versión de PHP, certificado
 SSL y respaldos. Diagnostica con IA, propone un plan de arreglo y **nada
 se ejecuta sin que el cliente lo apruebe**. Respaldo primero, dry-run
 siempre disponible y auditoría de todo.
 
-> Nombre de trabajo: **Vigia** (provisional). Tres propuestas de marca con
-> disponibilidad de `.com` verificada están en
+> Marca decidida por el fundador (2026-11-20): **Timepatch**. Dominio:
+> **timepatch.dev** — pendiente de registro por Isaac (gratis 1 año con
+> el GitHub Student Developer Pack, oferta de Name.com; Isaac ya está en
+> el programa como estudiante verificado). **timepatch.com NO es
+> nuestro**: está registrado y estacionado (página de venta). Respaldos
+> si timepatch.dev no estuviera disponible al reclamarlo: timepatch.me
+> (Namecheap, también gratis 1 año con el pack) y timepatch.tech. La
+> renovación después del año gratis es pagada. El correo de empresa para
+> el programa Claude for Startups debe coincidir con el dominio
+> (p. ej. `hola@timepatch.dev`). Historial de la búsqueda de marca en
 > [`docs/verificacion-fase1.md`](docs/verificacion-fase1.md).
 
 ## Modelo de costos — léelo primero
@@ -22,7 +30,7 @@ producto está diseñado alrededor de esa regla:
 | Claude | Producción, solo con créditos del programa Claude for Startups | $0 de su bolsillo |
 
 Claude está **cableado pero inactivo por defecto**: solo se enciende con
-`ANTHROPIC_API_KEY` **y** `CLAUDE_ENABLED=true` a la vez. Sin ambas, Vigia
+`ANTHROPIC_API_KEY` **y** `CLAUDE_ENABLED=true` a la vez. Sin ambas, Timepatch
 sigue funcionando con reglas y Gemini. Si los créditos del programa se
 agotan, el producto vuelve a reglas + Gemini; nunca genera un cargo.
 
@@ -63,7 +71,7 @@ agotan, el producto vuelve a reglas + Gemini; nunca genera un cargo.
 ```
 
 ```
-vigia/
+timepatch/
 ├── src/
 │   ├── types.ts            # Tipos: ServerReport, Diagnosis, Plan, AuditEvent…
 │   ├── cli.ts              # CLI: check / diagnose / plan / approve / execute / audit / status
@@ -79,8 +87,13 @@ vigia/
 │   │   └── index.ts        # Selector + caída segura a reglas
 │   ├── plan.ts             # Del diagnóstico al plan (respaldo siempre primero)
 │   ├── approval.ts         # PlanStore + puerta de aprobación + ejecutor
+│   ├── policy.ts           # Allowlist/denylist, anti-inyección, límites y cortacircuito (R3/R4/R14/R15)
 │   └── audit.ts            # Auditoría append-only (JSONL)
-├── test/                   # Pruebas con el test runner de Node (24 tests)
+├── test/                   # Pruebas con el test runner de Node (53 tests)
+│   ├── approval.test.ts    # Flujo de aprobación y auditoría
+│   ├── collectors.test.ts  # Colectores demo y parsers SSH
+│   ├── diagnose.test.ts    # Diagnóstico, planes y proveedores
+│   └── security.test.ts    # R3/R4/R7/R8/R9/R10/R14/R15/R17 (incl. tests negativos)
 ├── landing/index.html      # Landing estática, sin dependencias externas
 └── docs/
     ├── investigacion.md    # Investigación de mercado (otro agente)
@@ -96,8 +109,8 @@ vigia/
 ## Instalación
 
 ```bash
-git clone <tu-repo> vigia
-cd vigia
+git clone <tu-repo> timepatch
+cd timepatch
 npm install
 npm run build
 ```
@@ -120,7 +133,7 @@ node dist/src/cli.js diagnose --demo --server sano
 node dist/src/cli.js plan --demo --server problemas
 # → anota el id, p. ej. plan-274e80e9
 
-# Ver qué haría, sin hacerlo
+# Ver qué haría, sin hacerlo — el dry-run previo es OBLIGATORIO para aprobar (R7)
 node dist/src/cli.js approve plan-274e80e9 --dry-run
 
 # Ejecutar (simulado en demo) — solo funciona si el plan está aprobado
@@ -137,11 +150,14 @@ node dist/src/cli.js status
 Flujo completo, con la puerta de aprobación en el medio:
 
 ```
-check → diagnose → plan (draft) → approve [--dry-run] → execute
+check → diagnose → plan (draft) → approve --dry-run → execute
 ```
 
-Si intentas `execute` sin aprobar, Vigia se niega y te dice que apruebes
-primero. El dry-run no cambia el estado del plan.
+Si intentas `execute` sin aprobar, Timepatch se niega y te dice que apruebes
+primero. Si intentas `approve` sin un dry-run previo registrado en la
+auditoría, también se niega (R7): el dry-run es obligatorio. El dry-run no
+cambia el estado del plan. Durante `execute`, el progreso se imprime en vivo
+y Ctrl+C pide una parada limpia entre pasos (R17).
 
 ## Cómo correr los tests
 
@@ -149,11 +165,17 @@ primero. El dry-run no cambia el estado del plan.
 npm test        # build + node --test dist/test/*.test.js
 ```
 
-24 pruebas que cubren: colectores en demo, parsers de salida SSH,
+53 pruebas que cubren: colectores en demo, parsers de salida SSH,
 diagnóstico por reglas, generación de planes, flujo de aprobación (nada se
-ejecuta sin aprobar, el dry-run no escribe nada), auditoría append-only y
-proveedores (Claude desactivado por defecto, caída segura a reglas).
-Resultado real en [`docs/verificacion-fase1.md`](docs/verificacion-fase1.md).
+ejecuta sin aprobar, el dry-run no escribe nada), auditoría append-only,
+proveedores (Claude desactivado por defecto, caída segura a reglas) y las
+brechas de seguridad de fase 2 — allowlist/denylist de comandos (R3/R4),
+dry-run obligatorio (R7), respaldo verificado (R8), salud post-cambio con
+rollback (R9), detección de staging (R10), anti-inyección (R14), límites y
+cortacircuito (R15) y progreso en vivo con parada limpia (R17) — en
+`test/security.test.ts`, incluidos tests negativos.
+Resultado real en [`docs/verificacion-fase1.md`](docs/verificacion-fase1.md)
+y estado de cada requisito en [`docs/seguridad-r1-r17.md`](docs/seguridad-r1-r17.md).
 
 ## Cómo conectar un servidor real por SSH
 
@@ -162,13 +184,13 @@ La recolección es **solo lectura**: `df`, `uptime`, `nproc`, `php -v`,
 el SSL. Nada escribe en el servidor durante el chequeo.
 
 ```bash
-export VIGIA_SSH_HOST=203.0.113.10
-export VIGIA_SSH_USER=deploy
-export VIGIA_SSH_KEY=~/.ssh/vigia_ed25519   # llave privada, nunca en el repo
-export VIGIA_WP_PATH=/var/www/mi-negocio.mx
-export VIGIA_DOMAIN=mi-negocio.mx
-export VIGIA_BACKUP_DIR=/var/backups         # opcional
-export VIGIA_SSH_PORT=22                    # opcional
+export TIMEPATCH_SSH_HOST=203.0.113.10
+export TIMEPATCH_SSH_USER=deploy
+export TIMEPATCH_SSH_KEY=~/.ssh/timepatch_ed25519   # llave privada, nunca en el repo
+export TIMEPATCH_WP_PATH=/var/www/mi-negocio.mx
+export TIMEPATCH_DOMAIN=mi-negocio.mx
+export TIMEPATCH_BACKUP_DIR=/var/backups         # opcional
+export TIMEPATCH_SSH_PORT=22                    # opcional
 
 node dist/src/cli.js check --ssh
 node dist/src/cli.js diagnose --ssh
@@ -192,7 +214,7 @@ node dist/src/cli.js diagnose --demo --provider gemini
 ```
 
 Modelo por defecto: `gemini-3.5-flash` (cambiar con `GEMINI_MODEL`).
-Si la llave falta o la API falla, Vigia cae al diagnóstico por reglas y
+Si la llave falta o la API falla, Timepatch cae al diagnóstico por reglas y
 lo dice claramente. Verificación en vivo del 2026-11-20 en
 `docs/verificacion-fase1.md`.
 
@@ -215,7 +237,7 @@ compartidas. `.env` está en `.gitignore`.
 
 `data/` (ignorado por git) guarda `plans.json` (planes y su estado) y
 `audit.jsonl` (auditoría append-only). Se puede cambiar con
-`VIGIA_DATA_DIR=/otra/ruta`.
+`TIMEPATCH_DATA_DIR=/otra/ruta`.
 
 ## Cómo subirlo a GitHub (para Isaac)
 
@@ -225,7 +247,7 @@ tengas tu cuenta de GitHub:
 ```bash
 # 1. Crea un repositorio vacío en github.com (sin README, sin .gitignore)
 # 2. Conecta el remoto y sube:
-git remote add origin https://github.com/<tu-usuario>/vigia.git
+git remote add origin https://github.com/<tu-usuario>/timepatch.git
 git branch -M main
 git push -u origin main
 ```
@@ -237,14 +259,30 @@ Antes de subir, verifica que no haya llaves: `git status` no debe mostrar
 
 - ✅ Repo git local, CLI, colectores, diagnóstico (3 proveedores),
   aprobación + dry-run + auditoría, 24 tests en verde, landing, pitch.
+
+## Estado de fase 2 (rebrand + seguridad, 2026-11-20)
+
+- ✅ Rebrand completo Vigía → **Timepatch** (código, CLI, docs, landing,
+  variables `TIMEPATCH_*`). Dominio: **timepatch.dev**, pendiente de
+  registro por Isaac (gratis 1 año con el GitHub Student Developer Pack,
+  Name.com); timepatch.com NO es nuestro (registrado y estacionado).
+  Respaldos: timepatch.me y timepatch.tech. El correo de empresa para el
+  programa Claude for Startups debe coincidir con el dominio.
+- ✅ Seguridad R3/R4/R7/R8/R9/R10/R14/R15/R17 cerrada (ver
+  [`docs/seguridad-r1-r17.md`](docs/seguridad-r1-r17.md)): `src/policy.ts`
+  con allowlist/denylist, dry-run obligatorio antes de aprobar, respaldo
+  verificado, salud post-cambio con rollback automático, detección de
+  staging, hook anti-inyección, límites y cortacircuito, progreso en vivo
+  y parada limpia. 53 tests en verde (24 de fase 1 + 29 nuevos).
 - 🔧 Stub / pendiente: ejecución real por SSH desde el CLI (la función
-  existe, el CLI de fase 1 ejecuta simulado en demo); `latestCoreVersion`
+  existe, el CLI ejecuta simulado en demo); `latestCoreVersion`
   en servidores reales se resuelve como `null` hasta conectar con
-  wordpress.org; la landing usa `mailto:hola@vigia.example` como CTA
-  provisional hasta tener dominio y correo reales.
-- ⏳ Falta de Isaac: elegir nombre de marca, cuenta de GitHub, dominio +
-  correo de empresa, constituir la empresa, llave de Claude (canal
-  seguro, solo cuando existan créditos del programa).
+  wordpress.org; la landing usa `mailto:hola@timepatch.dev` como CTA
+  provisional (dominio pendiente de registro por Isaac, ver arriba).
+- ⏳ Falta de Isaac: registrar timepatch.dev y confirmarlo, cuenta de
+  GitHub, correo de empresa con el dominio (hola@timepatch.dev),
+  constituir la empresa, llave de Claude (canal seguro, solo cuando
+  existan créditos del programa).
 
 ## Licencia
 

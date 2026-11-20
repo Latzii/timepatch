@@ -16,6 +16,7 @@ import { ClaudeProvider } from './claude';
 import { GeminiProvider } from './gemini';
 import type { AiProvider } from './gemini';
 import { diagnoseByRules } from './rules';
+import { scanForInjection } from '../policy';
 
 export { diagnoseByRules } from './rules';
 export { ClaudeProvider } from './claude';
@@ -37,7 +38,32 @@ export function getProvider(name: ProviderName): AiProvider {
   }
 }
 
-/** Estado de los tres proveedores (para `vigia status`). */
+/**
+ * Hook anti-inyección (R14): valida el texto del diagnóstico (reglas,
+ * Gemini o Claude) antes de usarlo. Si detecta contenido con apariencia
+ * de instrucciones, lo neutraliza y marca el diagnóstico con
+ * `injectionFlagged` para que el llamador lo registre en auditoría como
+ * intento sospechoso (`suspicious_input`). El modelo nunca emite
+ * comandos; esto protege el texto que alimenta el plan.
+ */
+export function sanitizeDiagnosis(diagnosis: Diagnosis): Diagnosis {
+  const summaryScan = scanForInjection(diagnosis.summary);
+  let flagged = summaryScan.suspicious;
+  const findings = diagnosis.findings.map((f) => {
+    const titleScan = scanForInjection(f.title);
+    const detailScan = scanForInjection(f.detail);
+    const evidenceScan = scanForInjection(f.evidence);
+    if (titleScan.suspicious || detailScan.suspicious || evidenceScan.suspicious) {
+      flagged = true;
+      return { ...f, title: titleScan.sanitized, detail: detailScan.sanitized, evidence: evidenceScan.sanitized };
+    }
+    return f;
+  });
+  if (!flagged) return diagnosis;
+  return { ...diagnosis, summary: summaryScan.sanitized, findings, injectionFlagged: true };
+}
+
+/** Estado de los tres proveedores (para `timepatch status`). */
 export function providerStatus(): { name: ProviderName; ok: boolean; reason: string }[] {
   return (['rules', 'gemini', 'claude'] as ProviderName[]).map((name) => {
     const p = getProvider(name);
@@ -59,13 +85,13 @@ export async function diagnose(report: ServerReport, providerName: ProviderName)
   if (!check.ok) {
     if (providerName === 'claude') throw new Error(check.reason);
     const base = diagnoseByRules(report);
-    return { ...base, summary: `${base.summary} (Proveedor ${providerName} no disponible: ${check.reason})` };
+    return sanitizeDiagnosis({ ...base, summary: `${base.summary} (Proveedor ${providerName} no disponible: ${check.reason})` });
   }
   try {
-    return await provider.diagnose(report);
+    return sanitizeDiagnosis(await provider.diagnose(report));
   } catch (err) {
     const base = diagnoseByRules(report);
     const msg = err instanceof Error ? err.message : String(err);
-    return { ...base, summary: `${base.summary} (El proveedor ${providerName} falló (${msg}); se usó el diagnóstico por reglas.)` };
+    return sanitizeDiagnosis({ ...base, summary: `${base.summary} (El proveedor ${providerName} falló (${msg}); se usó el diagnóstico por reglas.)` });
   }
 }

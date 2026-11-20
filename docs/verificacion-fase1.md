@@ -97,7 +97,7 @@ $ node dist/src/cli.js plan --demo --server problemas
 
 $ node dist/src/cli.js execute plan-e4543ca4
   Error: El plan plan-e4543ca4 está en estado 'draft'.
-  Nada se ejecuta sin aprobación explícita: primero 'vigia approve …'
+  Nada se ejecuta sin aprobación explícita: primero 'timepatch approve …'
 
 $ node dist/src/cli.js approve plan-e4543ca4 --dry-run
   Plan aprobado por cliente. 8 pasos en [dry-run], ninguno ejecutado.
@@ -131,7 +131,7 @@ $ ~/workspace/custom-connectors/custom.gemini/bin/gemini-api generate \
 ```
 
 Resultado: **JSON válido, exactamente en el formato que el proveedor
-Gemini de Vigia espera** (`parseGeminiJson` lo acepta). El proveedor
+Gemini de Timepatch espera** (`parseGeminiJson` lo acepta). El proveedor
 `GeminiProvider` en el código usa la misma API REST con `GEMINI_API_KEY`;
 no se probó en vivo con la llave en entorno porque la llave vive en el
 conector y no se copia a variables de entorno.
@@ -150,7 +150,7 @@ registrado (libre). Nada registrado. La búsqueda web confirma además que
 
 | Nombre | Dominio .com | Estado | Evidencia |
 | --- | --- | --- | --- |
-| **Vigía** (nombre de trabajo) | vigia.com | ❌ TOMADO | RDAP 200 (handle 2371648_DOMAIN_COM-VRSN); vendido en Sedo por $25,000 en 2015, registrado desde 1997 |
+| **Vigía** (nombre de trabajo anterior) | vigia.com | ❌ TOMADO | RDAP 200 (handle 2371648_DOMAIN_COM-VRSN); vendido en Sedo por $25,000 en 2015, registrado desde 1997 |
 | **CuidaMiWeb** | cuidamiweb.com | ✅ LIBRE | RDAP 404 |
 | **CuidadorWeb** | cuidadorweb.com | ✅ LIBRE | RDAP 404 |
 | **WebCentinela** | webcentinela.com | ✅ LIBRE | RDAP 404 |
@@ -159,9 +159,21 @@ También tomados (por si se consideran variantes): vigiaweb.com,
 elvigiaweb.com, mivigia.com, vigiamx.com, tuvigia.com, vigilatuweb.com,
 cuidaweb.com.
 
-Recomendación: **CuidaMiWeb** — el más claro para un dueño de negocio
-pequeño ("cuida mi web"), corto y con el .com libre. Vigía seguiría
-siendo usable como marca, pero sin el .com (habría que usar .mx/.app).
+## Decisión de marca y dominio (2026-11-20)
+
+El fundador eligió **Timepatch** como marca definitiva. **timepatch.com
+está registrado y estacionado (página de venta)** — verificado por HTTP
+(redirige a /lander) — y NO es nuestro: no se puede registrar, solo
+comprar a precio desconocido, así que no se usa como dominio del
+producto. La ruta decidida es **timepatch.dev**, gratis 1 año con el
+GitHub Student Developer Pack (oferta de Name.com; Isaac es estudiante
+verificado y ya está en el programa). **Pendiente de registro por
+Isaac** hasta que confirme que lo reclamó. Respaldos si timepatch.dev
+no estuviera disponible al reclamarlo: **timepatch.me** (Namecheap,
+también gratis 1 año con el pack) y **timepatch.tech**. Ninguno tenía
+sitio en vivo al revisarlo. La renovación después del año gratis es
+pagada. El correo de empresa para el programa Claude for Startups debe
+coincidir con el dominio (p. ej. `hola@timepatch.dev`).
 
 ## Qué quedó como stub y por qué
 
@@ -174,8 +186,34 @@ siendo usable como marca, pero sin el .com (habría que usar .mx/.app).
   en `null` (no consulta wordpress.org todavía); en demo sí trae el
   dato. El diagnóstico por reglas marca actualización de core solo cuando
   el dato existe.
-- **Landing CTA**: `mailto:hola@vigia.example` es provisional hasta
-  tener dominio y correo de empresa reales.
+- **Landing CTA**: `mailto:hola@timepatch.dev` es provisional (dominio
+  timepatch.dev pendiente de registro por Isaac) hasta tener dominio y
+  correo de empresa reales.
 - **Claude en vivo**: no probado con llave real (no existe todavía);
   la clase `ClaudeProvider` usa el SDK oficial y está cubierta por tests
   de disponibilidad, no por una llamada real.
+
+## Actualización — Fase 2 (2026-11-20)
+
+Registro de fase 2; lo de arriba es la evidencia de fase 1 y no se
+reescribe.
+
+- **Rebrand Vigía → Timepatch**: nombre de marca decidido por Isaac;
+  dominio **timepatch.dev** (pendiente de registro por Isaac, gratis 1
+  año con el GitHub Student Developer Pack, Name.com). timepatch.com
+  está registrado y estacionado y NO es nuestro. Respaldos: timepatch.me
+  y timepatch.tech. CTA de la landing: `mailto:hola@timepatch.dev`
+  (provisional hasta el registro). Variables de entorno renombradas a
+  `TIMEPATCH_*` (renombre limpio, sin alias).
+- **Tests — 53/53 en verde** (24 de fase 1 + 29 nuevos en
+  `test/security.test.ts`): `npm test` → `ℹ tests 53 · pass 53 · fail 0`.
+- **Seguridad R3/R4/R7/R8/R9/R10/R14/R15/R17 cerrada**: ver
+  [`docs/seguridad-r1-r17.md`](seguridad-r1-r17.md) con evidencia por
+  requisito.
+- **CLI verificado en demo (flujo completo con la puerta R7)**:
+  `approve` sin dry-run → `Error: El plan … no tiene un dry-run previo
+  registrado (R7)` (exit 1); `approve --dry-run` → dry-run + aprobado;
+  `execute` → progreso en vivo por paso, `[respaldo verificado
+  (simulado)]`, `[salud OK (simulado)] … HTTP 200` y auditoría con
+  `dry_run → plan_approved → backup_verified → health_check →
+  execute_simulated`.

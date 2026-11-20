@@ -1,44 +1,53 @@
 #!/usr/bin/env node
 /**
- * CLI de Vigia.
+ * CLI de Timepatch.
  *
- *   vigia check    --demo [--server sano|problemas]   Recolecta el estado (solo lectura)
- *   vigia diagnose --demo [--provider rules|gemini|claude]  Diagnostica
- *   vigia plan     --demo [--server sano|problemas]   Genera un plan (propuesta, no ejecuta)
- *   vigia approve <plan-id> [--dry-run]              Aprueba el plan (con --dry-run, además muestra qué haría sin hacerlo)
- *   vigia execute <plan-id>                          Ejecuta un plan ya aprobado (simulado en demo)
- *   vigia audit [--limit N]                          Muestra la auditoría
- *   vigia status                                     Estado de los proveedores de IA
- *   vigia plans                                      Lista los planes guardados
+ *   timepatch check    --demo [--server sano|problemas]   Recolecta el estado (solo lectura)
+ *   timepatch diagnose --demo [--provider rules|gemini|claude]  Diagnostica
+ *   timepatch plan     --demo [--server sano|problemas]   Genera un plan (propuesta, no ejecuta)
+ *   timepatch approve <plan-id> [--dry-run]              Aprueba el plan; el dry-run previo es OBLIGATORIO (R7)
+ *   timepatch execute <plan-id>                          Ejecuta un plan ya aprobado (simulado en demo)
+ *   timepatch audit [--limit N]                          Muestra la auditoría
+ *   timepatch status                                     Estado de los proveedores de IA
+ *   timepatch plans                                      Lista los planes guardados
+ *
+ * Flujo: check → diagnose → plan → approve --dry-run → execute.
+ * Sin dry-run registrado en la auditoría, `approve` se niega (R7).
+ * Durante `execute`, Ctrl+C pide una parada limpia entre pasos (R17).
  *
  * Servidor real por SSH: en vez de --demo, pasa --ssh con variables de entorno
- * VIGIA_SSH_HOST, VIGIA_SSH_USER, VIGIA_SSH_KEY, VIGIA_WP_PATH, VIGIA_DOMAIN,
- * VIGIA_BACKUP_DIR. Ver README.
+ * TIMEPATCH_SSH_HOST, TIMEPATCH_SSH_USER, TIMEPATCH_SSH_KEY, TIMEPATCH_WP_PATH, TIMEPATCH_DOMAIN,
+ * TIMEPATCH_BACKUP_DIR. Ver README.
  */
 import { collectDemo, DEMO_SERVERS, type DemoServerId } from './collectors/demo';
 import { collectViaSsh } from './collectors/ssh';
 import { diagnose, providerStatus } from './diagnose';
 import { buildPlan } from './plan';
-import { approvePlan, executePlan, PlanStore } from './approval';
+import { approvePlan, executePlan, PlanStore, stopController } from './approval';
 import { AuditLog, defaultDataDir } from './audit';
 import type { ProviderName, ServerReport, SshTarget } from './types';
 
 function usage(): void {
-  console.log(`Vigia ${require('../../package.json').version} — el agente que cuida tu servidor y tu web.
+  console.log(`Timepatch ${require('../../package.json').version} — el agente que cuida tu servidor y tu web.
 
 Uso:
-  vigia check    --demo [--server sano|problemas]
-  vigia diagnose --demo [--server sano|problemas] [--provider rules|gemini|claude]
-  vigia plan     --demo [--server sano|problemas] [--provider rules|gemini|claude]
-  vigia approve <plan-id> [--dry-run]
-  vigia execute <plan-id>
-  vigia audit [--limit N]
-  vigia plans
-  vigia status
+  timepatch check    --demo [--server sano|problemas]
+  timepatch diagnose --demo [--server sano|problemas] [--provider rules|gemini|claude]
+  timepatch plan     --demo [--server sano|problemas] [--provider rules|gemini|claude]
+  timepatch approve <plan-id> [--dry-run]
+  timepatch execute <plan-id>
+  timepatch audit [--limit N]
+  timepatch plans
+  timepatch status
 
 Modelo de costo: rules y gemini son $0 en desarrollo. Claude está desactivado
 por defecto; se activa solo con ANTHROPIC_API_KEY + CLAUDE_ENABLED=true, y su
-gasto se cubre con créditos del programa Claude for Startups, nunca de tu bolsillo.`);
+gasto se cubre con créditos del programa Claude for Startups, nunca de tu bolsillo.
+
+Seguridad: aprobar exige un dry-run previo registrado (R7); cada comando del
+plan se valida contra la allowlist/denylist (R3/R4); el respaldo se verifica
+(R8) y la salud del sitio se comprueba tras ejecutar, con rollback si falla
+(R9). Ctrl+C durante la ejecución pide una parada limpia (R17).`);
 }
 
 function flag(args: string[], name: string): string | undefined {
@@ -65,24 +74,24 @@ function provider(args: string[]): ProviderName {
 }
 
 function sshTargetFromEnv(): SshTarget {
-  const host = process.env.VIGIA_SSH_HOST;
-  const username = process.env.VIGIA_SSH_USER;
-  const wpPath = process.env.VIGIA_WP_PATH;
-  const domain = process.env.VIGIA_DOMAIN;
+  const host = process.env.TIMEPATCH_SSH_HOST;
+  const username = process.env.TIMEPATCH_SSH_USER;
+  const wpPath = process.env.TIMEPATCH_WP_PATH;
+  const domain = process.env.TIMEPATCH_DOMAIN;
   if (!host || !username || !wpPath || !domain) {
     throw new Error(
-      'Falta configuración SSH. Define VIGIA_SSH_HOST, VIGIA_SSH_USER, VIGIA_WP_PATH y VIGIA_DOMAIN ' +
-        '(opcional: VIGIA_SSH_PORT, VIGIA_SSH_KEY, VIGIA_BACKUP_DIR). Ver README.',
+      'Falta configuración SSH. Define TIMEPATCH_SSH_HOST, TIMEPATCH_SSH_USER, TIMEPATCH_WP_PATH y TIMEPATCH_DOMAIN ' +
+        '(opcional: TIMEPATCH_SSH_PORT, TIMEPATCH_SSH_KEY, TIMEPATCH_BACKUP_DIR). Ver README.',
     );
   }
   return {
     host,
-    port: process.env.VIGIA_SSH_PORT ? Number(process.env.VIGIA_SSH_PORT) : 22,
+    port: process.env.TIMEPATCH_SSH_PORT ? Number(process.env.TIMEPATCH_SSH_PORT) : 22,
     username,
-    privateKeyPath: process.env.VIGIA_SSH_KEY,
+    privateKeyPath: process.env.TIMEPATCH_SSH_KEY,
     wpPath,
     domain,
-    backupDir: process.env.VIGIA_BACKUP_DIR ?? '/var/backups',
+    backupDir: process.env.TIMEPATCH_BACKUP_DIR ?? '/var/backups',
   };
 }
 
@@ -106,6 +115,7 @@ function printReport(r: ServerReport): void {
   console.log(`  PHP: ${r.php.version}${r.php.eol ? ' (SIN SOPORTE)' : ''}`);
   console.log(`  SSL: ${r.ssl.domain} — vence en ${r.ssl.daysLeft ?? '?'} días (${r.ssl.expiresAt ?? 'sin fecha'})`);
   console.log(`  Respaldo: ${r.backup.ok ? 'al día' : 'DESACTUALIZADO'} (último hace ${r.backup.ageHours ?? '?'} h)`);
+  console.log(`  Staging: ${r.staging.detected ? 'detectado' : 'NO detectado'} — ${r.staging.detail}`);
 }
 
 async function main(): Promise<void> {
@@ -114,6 +124,19 @@ async function main(): Promise<void> {
   const dataDir = defaultDataDir();
   const audit = new AuditLog(dataDir);
   const store = new PlanStore(dataDir);
+
+  // R17: Ctrl+C pide parada limpia (se aborta entre pasos, no a mitad de
+  // uno); un segundo Ctrl+C fuerza la salida.
+  let sigintCount = 0;
+  process.on('SIGINT', () => {
+    sigintCount += 1;
+    if (sigintCount >= 2) {
+      console.log('\nParada forzada.');
+      process.exit(130);
+    }
+    stopController.requestStop();
+    console.log('\nParada solicitada: se abortará entre pasos y quedará registrada en la auditoría.');
+  });
 
   try {
     switch (cmd) {
@@ -128,6 +151,10 @@ async function main(): Promise<void> {
         audit.append('check', report.serverId, `Chequeo de solo lectura (${report.source}) previo a diagnóstico.`);
         const diag = await diagnose(report, provider(args));
         audit.append('diagnose', report.serverId, `Diagnóstico con ${diag.provider}${diag.rulesOnly ? ' (solo reglas, sin IA)' : ''}: ${diag.findings.length} hallazgo(s).`);
+        if (diag.injectionFlagged) {
+          audit.append('suspicious_input', report.serverId, 'El diagnóstico contenía texto con apariencia de instrucciones; el hook anti-inyección (R14) lo neutralizó antes de usarlo.');
+          console.log('\n⚠️  Aviso: el diagnóstico contenía contenido sospechoso y fue neutralizado (ver auditoría: suspicious_input).');
+        }
         console.log(`\nDiagnóstico — proveedor: ${diag.provider}${diag.rulesOnly ? ' (solo reglas, sin IA)' : ''}`);
         console.log(`Resumen: ${diag.summary}`);
         if (diag.findings.length === 0) console.log('Sin hallazgos.');
@@ -140,42 +167,51 @@ async function main(): Promise<void> {
         const report = await getReport(args);
         const diag = await diagnose(report, provider(args));
         audit.append('diagnose', report.serverId, `Diagnóstico con ${diag.provider}: ${diag.findings.length} hallazgo(s).`);
-        const plan = buildPlan(diag, report.serverId, report.wordpress.wpPath, report.wordpress.siteUrl);
+        if (diag.injectionFlagged) {
+          audit.append('suspicious_input', report.serverId, 'El diagnóstico contenía texto con apariencia de instrucciones; el hook anti-inyección (R14) lo neutralizó antes de usarlo.');
+        }
+        const plan = buildPlan(diag, report.serverId, report.wordpress.wpPath, report.wordpress.siteUrl, report.staging.detected);
         store.save(plan);
         audit.append('plan_created', report.serverId, `Plan ${plan.id} creado (${plan.steps.length} pasos). Estado: draft — NADA ejecutado.`, plan.id);
         console.log(`\nPlan ${plan.id} creado para ${report.serverId} (estado: draft — nada ejecutado).`);
+        console.log(`Staging: ${report.staging.detected ? 'detectado' : 'NO detectado'} — ${report.staging.detail}`);
+        if (plan.riskNote) console.log(`⚠️  ${plan.riskNote}`);
         console.log(`Diagnóstico: ${diag.summary}`);
         for (const s of plan.steps) {
           console.log(`  [${s.risk.toUpperCase()}] ${s.title}\n      ${s.description}\n      Comando: ${s.command}\n      Rollback: ${s.rollback}`);
         }
-        console.log(`\nPara aprobarlo: vigia approve ${plan.id} [--dry-run]`);
+        console.log(`\nPara aprobarlo (el dry-run previo es obligatorio): timepatch approve ${plan.id} --dry-run`);
         break;
       }
       case 'approve': {
         const planId = args[1];
-        if (!planId) throw new Error('Falta el id del plan: vigia approve <plan-id> [--dry-run]');
+        if (!planId) throw new Error('Falta el id del plan: timepatch approve <plan-id> [--dry-run]');
         const approver = process.env.USER ?? 'cliente';
+        if (hasFlag(args, '--dry-run')) {
+          // R7: el dry-run se registra ANTES de aprobar; sin él, approve se niega.
+          const dry = await executePlan(store, audit, planId, { dryRun: true, onProgress: (line) => console.log(`  ${line}`) });
+          void dry;
+          console.log('Dry-run: NO se ejecutó nada.');
+        }
         const plan = approvePlan(store, audit, planId, approver);
         console.log(`Plan ${plan.id} aprobado por ${approver}.`);
-        if (hasFlag(args, '--dry-run')) {
-          const result = await executePlan(store, audit, planId, { dryRun: true });
-          for (const line of result.stepsLog) console.log(`  ${line}`);
-          console.log('Dry-run: NO se ejecutó nada. El plan sigue aprobado; para ejecutarlo: vigia execute ' + planId);
-        } else {
-          console.log(`Para ejecutarlo: vigia execute ${plan.id}`);
-        }
+        console.log(`Para ejecutarlo: timepatch execute ${plan.id}`);
         break;
       }
       case 'execute': {
         const planId = args[1];
-        if (!planId) throw new Error('Falta el id del plan: vigia execute <plan-id>');
+        if (!planId) throw new Error('Falta el id del plan: timepatch execute <plan-id>');
         const result = await executePlan(store, audit, planId, {
           dryRun: hasFlag(args, '--dry-run'),
-          simulate: true, // en el CLI de fase 1 la ejecución es simulada; la real por SSH llega con el servidor conectado
+          simulate: true, // en el CLI de fase 2 la ejecución es simulada; la real por SSH llega con el servidor conectado
+          onProgress: (line) => console.log(`  ${line}`),
         });
-        for (const line of result.stepsLog) console.log(`  ${line}`);
         if (result.dryRun) {
-          console.log('Dry-run: NO se ejecutó nada. El plan sigue aprobado y pendiente de ejecución real.');
+          console.log('Dry-run: NO se ejecutó nada. El plan sigue en su estado anterior.');
+        } else if (result.aborted) {
+          console.log(`Ejecución abortada (parada limpia). El plan quedó en estado '${result.plan.status}'. Ver auditoría.`);
+        } else if (!result.executed) {
+          console.log(`Ejecución FALLIDA. El plan quedó en estado '${result.plan.status}'. Ver auditoría.`);
         } else {
           console.log('Ejecución simulada registrada en la auditoría.');
         }

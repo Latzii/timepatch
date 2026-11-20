@@ -28,7 +28,7 @@ export function collectDemo(serverId: DemoServerId): ServerReport {
   if (serverId === 'sano') {
     return {
       serverId: 'sano',
-      host: 'demo-sano.vigia.local',
+      host: 'demo-sano.timepatch.local',
       collectedAt: now,
       source: 'demo',
       disk: { mount: '/', usedPct: 41, totalGb: 80, freeGb: 47.2 },
@@ -52,13 +52,14 @@ export function collectDemo(serverId: DemoServerId): ServerReport {
       php: { version: '8.3.10', eol: false },
       ssl: { domain: 'tienda-ejemplo.mx', expiresAt: isoPlus(58), daysLeft: 58, valid: true },
       backup: { lastBackupAt: isoMinus(6), ageHours: 6, ok: true },
+      staging: { detected: true, detail: 'staging.tienda-ejemplo.mx responde HTTP 200; ruta /var/www/tienda-ejemplo.mx-staging presente.' },
     };
   }
 
   // Servidor con problemas
   return {
     serverId: 'problemas',
-    host: 'demo-problemas.vigia.local',
+    host: 'demo-problemas.timepatch.local',
     collectedAt: now,
     source: 'demo',
     disk: { mount: '/', usedPct: 92, totalGb: 40, freeGb: 3.2 },
@@ -82,5 +83,6 @@ export function collectDemo(serverId: DemoServerId): ServerReport {
     php: { version: '8.1.29', eol: true },
     ssl: { domain: 'negocio-ejemplo.mx', expiresAt: isoPlus(9), daysLeft: 9, valid: true },
     backup: { lastBackupAt: isoMinus(72), ageHours: 72, ok: false },
+    staging: { detected: false, detail: 'Sin staging: no existe ruta *-staging ni responde staging.negocio-ejemplo.mx.' },
   };
 }

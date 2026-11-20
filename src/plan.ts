@@ -10,15 +10,28 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { Diagnosis, Plan, PlanStep } from './types';
+import { MAX_STEPS, bumpRisk, validatePlan } from './policy';
 
 let stepCounter = 0;
+
+/** Pasos de actualización: sin staging, su riesgo sube un nivel (R10). */
+const UPDATE_TITLES = new Set([
+  'Actualizar el core de WordPress',
+  'Actualizar plugins pendientes',
+  'Actualizar temas pendientes',
+]);
 
 function step(title: string, description: string, risk: PlanStep['risk'], command: string, rollback: string): PlanStep {
   stepCounter += 1;
   return { id: `S-${String(stepCounter).padStart(2, '0')}`, title, description, risk, command, rollback };
 }
 
-export function buildPlan(diagnosis: Diagnosis, serverId: string, wpPath: string, siteUrl = ''): Plan {
+/**
+ * Construye el plan desde el diagnóstico. `stagingDetected` (R10) viene
+ * del colector: si no hay staging, los pasos de actualización suben de
+ * riesgo y el plan lo advierte en `riskNote`.
+ */
+export function buildPlan(diagnosis: Diagnosis, serverId: string, wpPath: string, siteUrl = '', stagingDetected = false): Plan {
   stepCounter = 0;
   const steps: PlanStep[] = [];
   const cats = new Set(diagnosis.findings.map((f) => f.category));
@@ -31,7 +44,7 @@ export function buildPlan(diagnosis: Diagnosis, serverId: string, wpPath: string
         'Respaldo completo antes de tocar nada',
         'Copia de archivos y base de datos. Si algo sale mal, se restaura desde aquí.',
         'low',
-        `wp db export /tmp/vigia-backup-$(date +%F).sql --path=${wpPath} && tar -czf /tmp/vigia-backup-$(date +%F).tgz ${wpPath}`,
+        `wp db export /tmp/timepatch-backup-$(date +%F).sql --path=${wpPath} && tar -czf /tmp/timepatch-backup-$(date +%F).tgz ${wpPath}`,
         'No aplica: el respaldo es la red de seguridad, no un cambio.',
       ),
     );
@@ -117,7 +130,7 @@ export function buildPlan(diagnosis: Diagnosis, serverId: string, wpPath: string
         'Reparar la rutina de respaldos',
         'Verificar por qué falló el último respaldo y dejar programado uno diario con retención de 7 días.',
         'low',
-        'systemctl status vigia-backup.timer || crontab -l | grep -i backup; ls -la /var/backups/',
+        'systemctl status timepatch-backup.timer || crontab -l | grep -i backup; ls -la /var/backups/',
         'No aplica: es una revisión, no un cambio destructivo.',
       ),
     );
@@ -135,7 +148,30 @@ export function buildPlan(diagnosis: Diagnosis, serverId: string, wpPath: string
     );
   }
 
-  return {
+  // Sin staging, actualizar en producción es más arriesgado (R10).
+  let riskNote: string | null = null;
+  if (!stagingDetected) {
+    const bumped: string[] = [];
+    for (const s of steps) {
+      if (UPDATE_TITLES.has(s.title)) {
+        s.risk = bumpRisk(s.risk);
+        bumped.push(s.title);
+      }
+    }
+    if (bumped.length > 0) {
+      riskNote =
+        'Sin entorno de staging detectado: los pasos de actualización se ejecutarán directo en producción ' +
+        'y su riesgo sube un nivel. Se recomienda probar primero en staging. Pasos afectados: ' +
+        bumped.join(', ') +
+        '.';
+    }
+  }
+
+  if (steps.length > MAX_STEPS) {
+    throw new Error(`El plan tendría ${steps.length} pasos y el máximo es ${MAX_STEPS} (R15).`);
+  }
+
+  const plan: Plan = {
     id: `plan-${randomUUID().slice(0, 8)}`,
     serverId,
     createdAt: new Date().toISOString(),
@@ -145,5 +181,15 @@ export function buildPlan(diagnosis: Diagnosis, serverId: string, wpPath: string
     approvedAt: null,
     approvedBy: null,
     executedAt: null,
+    siteUrl: siteUrl || undefined,
+    stagingDetected,
+    riskNote,
   };
+
+  // Defensa en profundidad: el constructor solo genera comandos de la allowlist (R3/R4).
+  const validation = validatePlan(plan);
+  if (!validation.ok) {
+    throw new Error(`El plan generado no pasa la política de comandos: ${validation.rejections.map((r) => `${r.stepId}: ${r.reason}`).join('; ')}`);
+  }
+  return plan;
 }

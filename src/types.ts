@@ -1,5 +1,5 @@
 /**
- * Tipos centrales de Vigia.
+ * Tipos centrales de Timepatch.
  *
  * Todo lo que un colector devuelve es un dato estructurado con timestamp.
  * Nada aquí contiene credenciales: la configuración de conexión vive fuera
@@ -58,6 +58,8 @@ export interface ServerReport {
     ageHours: number | null;
     ok: boolean;
   };
+  /** Detección de entorno de staging (R10). */
+  staging: { detected: boolean; detail: string };
 }
 
 export type Severity = 'critical' | 'warning' | 'info';
@@ -81,6 +83,8 @@ export interface Diagnosis {
   provider: ProviderName;
   /** true cuando el diagnóstico NO usó un modelo de IA. */
   rulesOnly: boolean;
+  /** true cuando el hook anti-inyección (R14) neutralizó texto sospechoso. */
+  injectionFlagged?: boolean;
   summary: string;
   findings: Finding[];
 }
@@ -98,7 +102,7 @@ export interface PlanStep {
   rollback: string;
 }
 
-export type PlanStatus = 'draft' | 'approved' | 'executed' | 'rejected';
+export type PlanStatus = 'draft' | 'approved' | 'executed' | 'rejected' | 'failed' | 'aborted';
 
 export interface Plan {
   id: string;
@@ -110,6 +114,12 @@ export interface Plan {
   approvedAt: string | null;
   approvedBy: string | null;
   executedAt: string | null;
+  /** URL del sitio, para el chequeo de salud post-cambio (R9). */
+  siteUrl?: string;
+  /** ¿Se detectó entorno de staging? (R10). Sin staging, los pasos de actualización suben de riesgo. */
+  stagingDetected: boolean;
+  /** Advertencia de riesgo ligada a la falta de staging (R10), si aplica. */
+  riskNote?: string | null;
 }
 
 export type AuditEventType =
@@ -118,6 +128,16 @@ export type AuditEventType =
   | 'plan_created'
   | 'plan_approved'
   | 'plan_rejected'
+  | 'plan_failed'
+  | 'plan_aborted'
+  | 'policy_rejected'
+  | 'suspicious_input'
+  | 'backup_verified'
+  | 'backup_failed'
+  | 'health_check'
+  | 'health_check_failed'
+  | 'rollback'
+  | 'circuit_breaker'
   | 'dry_run'
   | 'execute'
   | 'execute_simulated';
