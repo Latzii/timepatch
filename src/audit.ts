@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import type { AuditEvent, AuditEventType } from './types';
 
 export function defaultDataDir(): string {
-  return process.env.VIGIA_DATA_DIR ?? join(process.cwd(), 'data');
+  return process.env.TIMEPATCH_DATA_DIR ?? join(process.cwd(), 'data');
 }
 
 export class AuditLog {
@@ -23,7 +23,7 @@ export class AuditLog {
     if (!existsSync(this.file)) appendFileSync(this.file, '');
   }
 
-  append(type: AuditEventType, serverId: string, detail: string, planId: string | null = null, actor = 'vigia'): AuditEvent {
+  append(type: AuditEventType, serverId: string, detail: string, planId: string | null = null, actor = 'timepatch'): AuditEvent {
     const event: AuditEvent = { ts: new Date().toISOString(), type, serverId, planId, actor, detail };
     appendFileSync(this.file, JSON.stringify(event) + '\n');
     return event;

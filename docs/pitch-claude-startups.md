@@ -1,4 +1,4 @@
-# Pitch — Vigia para Claude for Startups
+# Pitch — Timepatch para Claude for Startups
 
 > Documento de trabajo, fase 1 (2026-11-20). No hay clientes, tracción ni
 > métricas todavía: todo lo que aquí se afirma como hecho está construido o
@@ -6,7 +6,7 @@
 
 ## Qué construimos
 
-**Vigia** (nombre de trabajo) es un agente que cuida servidores y webs de
+**Timepatch** es un agente que cuida servidores y webs de
 negocios pequeños: VPS con WordPress. En su primera versión ya funciona de
 punta a punta en modo demo:
 
@@ -22,10 +22,10 @@ punta a punta en modo demo:
   aprobación explícita registrada. Dry-run que muestra qué haría sin
   hacerlo. Auditoría append-only (JSONL) de cada chequeo, propuesta,
   aprobación y ejecución.
-- **CLI funcional**: `vigia check / diagnose / plan / approve / execute /
+- **CLI funcional**: `timepatch check / diagnose / plan / approve / execute /
   audit / status`, con modo demo (servidor sano y servidor con problemas).
-- **24 pruebas unitarias en verde** (Node test runner) y landing page
-  estática.
+- **53 pruebas unitarias en verde** (Node test runner; 24 de fase 1 + 29
+  de seguridad de fase 2) y landing page estática.
 
 Repositorio: código TypeScript + Node, `README.md` con arquitectura,
 instrucciones de demo, conexión SSH real y push a GitHub.
@@ -68,7 +68,7 @@ de producción; Gemini es el motor de desarrollo y pruebas.
   servidor).
 - **El programa Claude for Startups está cerrado en este momento** (grupo
   completo, nov 2026, solo lista de espera). Eso nos da el tiempo para
-  llegar con producto construido, no con una idea: cuando reabra, Vigia ya
+  llegar con producto construido, no con una idea: cuando reabra, Timepatch ya
   corre, ya tiene usuarios piloto y ya usa Claude como cerebro.
 
 ## Plan de tracción (sin inventar nada)
@@ -86,7 +86,7 @@ No hay clientes ni métricas todavía. El plan, realista, es:
    autoservicio con aprobación del cliente.
 3. **Canal**: Workana y referidos de esos mismos clientes. Sin gasto en
    anuncios en fase 1.
-4. **Señal de éxito de fase 1**: 3–5 negocios piloto usando Vigia a diario
+4. **Señal de éxito de fase 1**: 3–5 negocios piloto usando Timepatch a diario
    y aprobando planes. No prometemos cifras de ingresos hasta tenerlos.
 
 ## Modelo de costos — la regla que manda
@@ -109,20 +109,25 @@ genera un cargo sorpresa.
 
 ## Lo que falta (checklist para aplicar al programa)
 
-- [ ] **Nombre de marca definitivo**: 3 propuestas con disponibilidad de
-  `.com` verificada el 2026-11-20 (ver `docs/verificacion-fase1.md`):
-  Vigía (vigia.com tomado), CuidaMiWeb (cuidamiweb.com libre),
-  CuidadorWeb (cuidadorweb.com libre), WebCentinela (webcentinela.com
-  libre). Falta que el fundador elija.
+- [x] **Nombre de marca definitivo**: **Timepatch**, elegido por el
+  fundador el 2026-11-20 (ver `docs/verificacion-fase1.md`). La ruta de
+  dominio es **timepatch.dev** (ver abajo); timepatch.com está
+  registrado y estacionado y NO es nuestro.
 - [ ] **Empresa constituida** (requisito del programa; fundada en los
   últimos 5 años).
-- [ ] **Dominio + correo de empresa** con dominio propio.
+- [ ] **Dominio + correo de empresa**: registrar **timepatch.dev**
+  (gratis 1 año con el GitHub Student Developer Pack, oferta de
+  Name.com; Isaac ya está en el programa) y confirmar el registro.
+  Respaldos: timepatch.me (Namecheap, también gratis 1 año con el pack)
+  y timepatch.tech. El correo de empresa debe coincidir con el dominio
+  (p. ej. `hola@timepatch.dev`): el programa Claude for Startups lo
+  exige. La renovación después del año gratis es pagada.
 - [ ] **Cuenta de Anthropic Console** y llave API (por canal seguro;
   solo se activa con `CLAUDE_ENABLED=true`).
 - [ ] **Cuenta de GitHub** para publicar el repo (instrucciones de push
   en el README; no se ha subido nada).
 - [ ] **Web real**: la landing de este repo (`landing/index.html`) es la
-  base; falta publicarla en el dominio definitivo.
+  base; falta publicarla en timepatch.dev una vez registrado.
 - [ ] **Pilotos**: 3–5 negocios reales usando el producto.
 - [ ] **Boletín del programa**: el programa está cerrado ahora; hay que
   apuntarse a la lista de espera en

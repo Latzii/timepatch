@@ -35,7 +35,7 @@ export class GeminiProvider implements AiProvider {
 
   available(): { ok: boolean; reason: string } {
     if (!process.env.GEMINI_API_KEY) {
-      return { ok: false, reason: 'Falta GEMINI_API_KEY en el entorno. Sin llave, Vigia usa el diagnóstico por reglas.' };
+      return { ok: false, reason: 'Falta GEMINI_API_KEY en el entorno. Sin llave, Timepatch usa el diagnóstico por reglas.' };
     }
     return { ok: true, reason: `Gemini listo (modelo ${GEMINI_MODEL}).` };
   }

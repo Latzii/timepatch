@@ -7,7 +7,7 @@
  *   1. ANTHROPIC_API_KEY en el entorno, y
  *   2. CLAUDE_ENABLED=true (bandera explícita).
  *
- * Sin ambas, el proveedor se niega y Vigia sigue con reglas o Gemini.
+ * Sin ambas, el proveedor se niega y Timepatch sigue con reglas o Gemini.
  * El gasto de API de Claude en producción se cubre con los créditos del
  * programa Claude for Startups cuando existan — no con dinero de Isaac.
  * Ver docs/pitch-claude-startups.md.
