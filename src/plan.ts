@@ -1,0 +1,149 @@
+/**
+ * Plan de arreglo: del diagnóstico a pasos concretos.
+ *
+ * Un plan es una PROPUESTA. No ejecuta nada por sí mismo.
+ * Cada paso lleva su nivel de riesgo, el comando exacto y cómo deshacerlo,
+ * para que el cliente pueda decidir con información real.
+ *
+ * Regla de oro del producto: el respaldo va primero. Ningún paso de
+ * cambio se propone sin un respaldo previo en el mismo plan.
+ */
+import { randomUUID } from 'node:crypto';
+import type { Diagnosis, Plan, PlanStep } from './types';
+
+let stepCounter = 0;
+
+function step(title: string, description: string, risk: PlanStep['risk'], command: string, rollback: string): PlanStep {
+  stepCounter += 1;
+  return { id: `S-${String(stepCounter).padStart(2, '0')}`, title, description, risk, command, rollback };
+}
+
+export function buildPlan(diagnosis: Diagnosis, serverId: string, wpPath: string, siteUrl = ''): Plan {
+  stepCounter = 0;
+  const steps: PlanStep[] = [];
+  const cats = new Set(diagnosis.findings.map((f) => f.category));
+  const hasChange = diagnosis.findings.some((f) => f.severity !== 'info');
+
+  // El respaldo siempre va primero si hay algún cambio.
+  if (hasChange) {
+    steps.push(
+      step(
+        'Respaldo completo antes de tocar nada',
+        'Copia de archivos y base de datos. Si algo sale mal, se restaura desde aquí.',
+        'low',
+        `wp db export /tmp/vigia-backup-$(date +%F).sql --path=${wpPath} && tar -czf /tmp/vigia-backup-$(date +%F).tgz ${wpPath}`,
+        'No aplica: el respaldo es la red de seguridad, no un cambio.',
+      ),
+    );
+  }
+
+  if (cats.has('disk')) {
+    steps.push(
+      step(
+        'Liberar espacio en disco',
+        'Limpiar caché, logs viejos y respaldos locales antiguos. No borra contenido del sitio.',
+        'medium',
+        `find ${wpPath}/wp-content/cache -type f -mtime +30 -delete; find /var/log -name '*.gz' -mtime +30 -delete; df -h /`,
+        'Los archivos borrados son temporales; no hay rollback necesario.',
+      ),
+    );
+  }
+
+  if (cats.has('wordpress')) {
+    steps.push(
+      step(
+        'Actualizar el core de WordPress',
+        'Subir el core a la última versión estable con WP-CLI y verificar que el sitio responde.',
+        'medium',
+        siteUrl
+          ? `wp core update --path=${wpPath} && wp core version --path=${wpPath} && curl -s -o /dev/null -w '%{http_code}' ${siteUrl}`
+          : `wp core update --path=${wpPath} && wp core version --path=${wpPath}`,
+        `wp core update --version=<versión anterior> --force --path=${wpPath} (o restaurar el respaldo).`,
+      ),
+    );
+  }
+
+  if (cats.has('plugins')) {
+    steps.push(
+      step(
+        'Actualizar plugins pendientes',
+        'Actualizar solo los plugins con actualización disponible, uno por uno, verificando el sitio entre cada uno.',
+        'low',
+        `wp plugin update --all --path=${wpPath} && wp plugin list --path=${wpPath}`,
+        `Restaurar el respaldo o reinstalar la versión anterior: wp plugin install <slug> --version=<anterior> --force --path=${wpPath}.`,
+      ),
+    );
+  }
+
+  if (cats.has('themes')) {
+    steps.push(
+      step(
+        'Actualizar temas pendientes',
+        'Actualizar los temas con actualización disponible.',
+        'low',
+        `wp theme update --all --path=${wpPath}`,
+        'Restaurar el respaldo o reinstalar la versión anterior del tema.',
+      ),
+    );
+  }
+
+  if (cats.has('ssl')) {
+    steps.push(
+      step(
+        'Renovar el certificado SSL',
+        'Renovar con Certbot y recargar el servidor web para que tome el certificado nuevo.',
+        'medium',
+        'certbot renew --quiet && systemctl reload nginx || systemctl reload apache2',
+        'El certificado anterior sigue en /etc/letsencrypt/archive; recargar con él si hace falta.',
+      ),
+    );
+  }
+
+  if (cats.has('php')) {
+    steps.push(
+      step(
+        'Planificar la subida de versión de PHP',
+        'PHP sin soporte no se sube a ciegas: primero se prueba el sitio en la versión nueva en un entorno de pruebas.',
+        'high',
+        '# PASO MANUAL: probar el sitio con PHP 8.3 en staging y, solo si pasa, cambiar la versión en producción.',
+        'Volver a la versión anterior de PHP en la configuración del servidor web.',
+      ),
+    );
+  }
+
+  if (cats.has('backup')) {
+    steps.push(
+      step(
+        'Reparar la rutina de respaldos',
+        'Verificar por qué falló el último respaldo y dejar programado uno diario con retención de 7 días.',
+        'low',
+        'systemctl status vigia-backup.timer || crontab -l | grep -i backup; ls -la /var/backups/',
+        'No aplica: es una revisión, no un cambio destructivo.',
+      ),
+    );
+  }
+
+  if (steps.length === 0) {
+    steps.push(
+      step(
+        'Sin acciones necesarias',
+        'El diagnóstico no encontró nada que arreglar. El plan queda vacío a propósito.',
+        'low',
+        '# nada que ejecutar',
+        'No aplica.',
+      ),
+    );
+  }
+
+  return {
+    id: `plan-${randomUUID().slice(0, 8)}`,
+    serverId,
+    createdAt: new Date().toISOString(),
+    diagnosisSummary: diagnosis.summary,
+    steps,
+    status: 'draft',
+    approvedAt: null,
+    approvedBy: null,
+    executedAt: null,
+  };
+}

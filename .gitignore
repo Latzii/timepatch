@@ -1,0 +1,17 @@
+# Dependencias
+node_modules/
+dist/
+
+# Estado local (planes, auditoría, credenciales de servidores)
+data/
+.env
+.env.*
+*.pem
+*.key
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
