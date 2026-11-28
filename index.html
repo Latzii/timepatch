@@ -4,85 +4,378 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Timepatch — Tu web cuidada, sin sorpresas</title>
-<meta name="description" content="Timepatch vigila tu servidor y tu WordPress, te dice qué anda mal y propone el arreglo. Nada se ejecuta sin tu aprobación.">
+<meta name="description" content="Timepatch vigila tu servidor y tu WordPress día y noche: disco, caídas, actualizaciones, PHP, certificado SSL y respaldos. Te propone el arreglo y nada se ejecuta sin tu aprobación.">
+<meta property="og:title" content="Timepatch — Tu web cuidada, sin sorpresas">
+<meta property="og:description" content="Vigila · Diagnostica · Propone · Tú apruebas. Para negocios pequeños con WordPress.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322C55E'/%3E%3Cpath d='M7 16h4l2-6 3 12 2-6h7' fill='none' stroke='%23052E16' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0f172a; --card:#1e293b; --accent:#22c55e; --accent2:#38bdf8; --text:#f1f5f9; --muted:#94a3b8; --warn:#f59e0b; }
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
-  .wrap { max-width:960px; margin:0 auto; padding:0 20px; }
-  header { padding:64px 0 40px; text-align:center; }
-  .eye { font-size:56px; }
-  h1 { font-size:2.6rem; line-height:1.15; margin:12px 0; }
-  h1 span { color:var(--accent); }
-  .sub { font-size:1.2rem; color:var(--muted); max-width:640px; margin:0 auto 28px; }
-  .cta { display:inline-block; background:var(--accent); color:#052e16; font-weight:700; padding:14px 28px; border-radius:10px; text-decoration:none; font-size:1.05rem; }
-  .cta:hover { filter:brightness(1.1); }
-  .cta-ghost { display:inline-block; border:1px solid var(--muted); color:var(--text); padding:14px 28px; border-radius:10px; text-decoration:none; margin-left:12px; }
-  section { padding:48px 0; }
-  h2 { font-size:1.7rem; margin-bottom:8px; }
-  .lead { color:var(--muted); margin-bottom:24px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
-  .card { background:var(--card); border:1px solid #334155; border-radius:12px; padding:20px; }
-  .card h3 { margin-bottom:6px; font-size:1.1rem; }
-  .card p { color:var(--muted); font-size:.97rem; }
-  .steps { counter-reset: s; display:grid; gap:14px; }
-  .step { background:var(--card); border:1px solid #334155; border-radius:12px; padding:18px 20px 18px 64px; position:relative; }
-  .step::before { counter-increment:s; content:counter(s); position:absolute; left:18px; top:16px; width:32px; height:32px; border-radius:50%; background:var(--accent); color:#052e16; font-weight:800; display:flex; align-items:center; justify-content:center; }
-  .step h3 { margin-bottom:4px; }
-  .step p { color:var(--muted); font-size:.97rem; }
-  .badge { display:inline-block; background:#14532d; color:#bbf7d0; border-radius:999px; padding:2px 10px; font-size:.8rem; font-weight:700; margin-bottom:6px; }
-  .price { text-align:center; }
-  .price .amount { font-size:2.4rem; font-weight:800; }
-  .price .per { color:var(--muted); }
-  .popular { border-color:var(--accent); }
-  .note { font-size:.85rem; color:var(--muted); text-align:center; margin-top:16px; }
-  .demo { background:#020617; border:1px solid #334155; border-radius:12px; padding:20px; font-family:ui-monospace, Menlo, monospace; font-size:.88rem; white-space:pre-wrap; color:#a5f3fc; overflow-x:auto; }
-  .demo .crit { color:#fca5a5; } .demo .ok { color:#86efac; } .demo .warn { color:#fcd34d; }
-  footer { padding:32px 0 48px; text-align:center; color:var(--muted); font-size:.9rem; }
-  @media (max-width:600px){ h1{font-size:2rem;} .cta-ghost{margin-left:0; margin-top:10px;} }
+  :root{
+    --bg:#0B1220; --bg-soft:#0F172A; --surface:#111C33; --surface-2:#0E1830;
+    --border:rgba(148,163,184,.16); --border-strong:rgba(148,163,184,.28);
+    --text:#F1F5F9; --muted:#94A3B8; --muted-2:#64748B;
+    --accent:#22C55E; --accent-strong:#16A34A; --accent-ink:#052E16;
+    --accent-soft:rgba(34,197,94,.12); --sky:#38BDF8;
+    --amber:#F59E0B; --amber-soft:rgba(245,158,11,.12);
+    --red:#F87171; --red-soft:rgba(248,113,113,.12);
+    --green-soft:rgba(34,197,94,.12);
+    --radius:16px; --radius-sm:12px;
+    --shadow:0 40px 80px rgba(2,6,23,.55);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  .icon{width:22px;height:22px;flex:none}
+  .icon-sm{width:16px;height:16px;flex:none}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:600;letter-spacing:.04em;color:var(--accent);background:var(--accent-soft);border:1px solid rgba(34,197,94,.25);border-radius:999px;padding:5px 12px}
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  h1{font-size:clamp(2.5rem,5.2vw,3.7rem);line-height:1.08;letter-spacing:-.025em;font-weight:800}
+  h1 span{color:var(--accent)}
+  h2{font-size:clamp(1.7rem,3.2vw,2.25rem);line-height:1.15;letter-spacing:-.02em;font-weight:800;margin-bottom:12px}
+  h3{font-size:1.08rem;font-weight:700;letter-spacing:-.01em}
+  .lead{color:var(--muted);font-size:1.06rem;max-width:640px}
+  .section{padding:88px 0}
+  .section-head{max-width:680px;margin-bottom:40px}
+  .section-head.center{margin-left:auto;margin-right:auto;text-align:center}
+  .section-head.center .lead{margin-left:auto;margin-right:auto}
+  .kicker{font-size:.82rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+  /* Buttons */
+  .btn{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:1rem;padding:14px 26px;border-radius:10px;border:1px solid transparent;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,background .15s ease,border-color .15s ease;white-space:nowrap}
+  .btn .icon-sm{transition:transform .15s ease}
+  .btn:hover .icon-sm{transform:translateX(3px)}
+  .btn-primary{background:var(--accent);color:var(--accent-ink)}
+  .btn-primary:hover{background:#4ADE80;transform:translateY(-1px);box-shadow:0 12px 28px rgba(34,197,94,.28)}
+  .btn-ghost{border-color:var(--border-strong);color:var(--text);background:rgba(255,255,255,.02)}
+  .btn-ghost:hover{border-color:var(--muted);transform:translateY(-1px)}
+  .btn-sm{padding:10px 18px;font-size:.92rem}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+  /* Nav */
+  .nav{position:sticky;top:0;z-index:50;background:rgba(11,18,32,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:66px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:1.12rem;letter-spacing:-.02em}
+  .brand-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#22C55E,#16A34A);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(34,197,94,.35)}
+  .brand-mark svg{width:20px;height:20px;color:#052E16}
+  .nav-links{display:flex;gap:32px;font-size:.94rem;color:var(--muted);font-weight:500}
+  .nav-links a:hover{color:var(--text)}
+  .nav-cta{display:flex;align-items:center;gap:12px}
+  /* Hero */
+  .hero{position:relative;padding:88px 0 72px;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(720px 420px at 78% -10%,rgba(34,197,94,.14),transparent 60%),radial-gradient(560px 380px at 8% 0%,rgba(56,189,248,.08),transparent 60%);pointer-events:none}
+  .hero-grid{position:relative;display:grid;grid-template-columns:1.02fr .98fr;gap:56px;align-items:center}
+  .hero p.sub{font-size:1.18rem;color:var(--muted);max-width:540px;margin:20px 0 28px}
+  .hero-ctas{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .trust-line{display:flex;gap:20px;flex-wrap:wrap;margin-top:26px;font-size:.88rem;color:var(--muted)}
+  .trust-line span{display:inline-flex;align-items:center;gap:7px}
+  .trust-line svg{color:var(--accent)}
+  /* Dashboard mockup */
+  .panel{background:linear-gradient(180deg,#13203A,#0E1830);border:1px solid var(--border-strong);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+  .panel-bar{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border);background:rgba(255,255,255,.02)}
+  .panel-bar .dots{display:flex;gap:6px}
+  .panel-bar .dots i{width:10px;height:10px;border-radius:50%;background:#334155}
+  .panel-bar .dots i:first-child{background:#F87171}.panel-bar .dots i:nth-child(2){background:#FBBF24}.panel-bar .dots i:nth-child(3){background:#34D399}
+  .panel-bar .title{font-size:.82rem;font-weight:600;color:var(--muted)}
+  .panel-tag{margin-left:auto;font-size:.72rem;font-weight:700;letter-spacing:.06em;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:3px 9px}
+  .panel-body{padding:10px 16px 16px}
+  .panel-row{display:flex;align-items:center;gap:13px;padding:13px 4px;border-bottom:1px solid var(--border)}
+  .panel-row:last-of-type{border-bottom:0}
+  .panel-ic{width:38px;height:38px;flex:none;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--sky)}
+  .panel-ic.green{color:var(--accent)}
+  .panel-ic.amber{color:var(--amber)}
+  .panel-row .meta{min-width:0;flex:1}
+  .panel-row .meta b{display:block;font-size:.94rem;font-weight:600;letter-spacing:-.01em}
+  .panel-row .meta small{color:var(--muted);font-size:.82rem}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
+  .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .pill.ok{color:#4ADE80;background:var(--green-soft)}
+  .pill.warn{color:#FBBF24;background:var(--amber-soft)}
+  .pill.crit{color:#FCA5A5;background:var(--red-soft)}
+  .bar{display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;width:92%;border-radius:99px;background:linear-gradient(90deg,#F59E0B,#EF4444)}
+  .spark{width:110px;height:36px;flex:none}
+  .panel-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px;padding:14px 16px;border:1px solid rgba(34,197,94,.25);background:var(--accent-soft);border-radius:12px}
+  .panel-foot p{font-size:.88rem;color:#BBF7D0}
+  .panel-foot p b{color:#fff}
+  .panel-foot .mini{font-size:.8rem;font-weight:700;color:var(--accent-ink);background:var(--accent);border-radius:8px;padding:8px 14px;white-space:nowrap}
+  /* Trust strip */
+  .strip{border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--bg-soft);padding:30px 0}
+  .strip-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+  .strip-item b{display:block;font-size:1.45rem;font-weight:800;letter-spacing:-.02em}
+  .strip-item b em{font-style:normal;color:var(--accent)}
+  .strip-item span{font-size:.88rem;color:var(--muted)}
+  /* Grids and cards */
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0));border:1px solid var(--border);border-radius:var(--radius);padding:26px;transition:transform .18s ease,border-color .18s ease}
+  .card:hover{transform:translateY(-3px);border-color:var(--border-strong)}
+  .card p{color:var(--muted);font-size:.96rem;margin-top:8px}
+  .icon-tile{width:46px;height:46px;border-radius:13px;background:var(--accent-soft);border:1px solid rgba(34,197,94,.22);color:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+  .icon-tile.sky{background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.22);color:var(--sky)}
+  .icon-tile.amber{background:var(--amber-soft);border-color:rgba(245,158,11,.22);color:var(--amber)}
+  /* Steps */
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;counter-reset:s}
+  .step{position:relative;border:1px solid var(--border);border-radius:var(--radius);padding:24px 20px;background:var(--surface-2)}
+  .step::before{counter-increment:s;content:counter(s,decimal-leading-zero);display:block;font-size:.8rem;font-weight:800;letter-spacing:.08em;color:var(--accent);margin-bottom:12px}
+  .step h3{margin-bottom:6px}
+  .step p{color:var(--muted);font-size:.92rem}
+  /* Terminal */
+  .terminal{background:#020617;border:1px solid var(--border-strong);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+  .terminal-bar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);background:rgba(255,255,255,.02)}
+  .terminal-bar .dots{display:flex;gap:6px}
+  .terminal-bar .dots i{width:10px;height:10px;border-radius:50%;background:#334155}
+  .terminal-bar .dots i:first-child{background:#F87171}.terminal-bar .dots i:nth-child(2){background:#FBBF24}.terminal-bar .dots i:nth-child(3){background:#34D399}
+  .terminal-bar .title{font-size:.82rem;font-weight:600;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+  .terminal-body{padding:20px 22px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;line-height:1.75;white-space:pre-wrap;color:#A5F3FC;overflow-x:auto}
+  .terminal-body .crit{color:#FCA5A5;font-weight:700}
+  .terminal-body .warn{color:#FCD34D;font-weight:700}
+  .terminal-body .ok{color:#86EFAC}
+  .terminal-body .dim{color:#64748B}
+  .demo-note{text-align:center;color:var(--muted);font-size:.88rem;margin-top:16px}
+  /* Pricing */
+  .price-card{display:flex;flex-direction:column}
+  .price-card .plan{font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .price-card .amount{font-size:2.6rem;font-weight:800;letter-spacing:-.03em;margin:10px 0 2px}
+  .price-card .amount span{font-size:1rem;font-weight:600;color:var(--muted)}
+  .price-card .desc{color:var(--muted);font-size:.93rem;margin-bottom:18px}
+  .price-card ul{list-style:none;margin:0 0 22px;flex:1}
+  .price-card li{display:flex;gap:10px;align-items:flex-start;font-size:.93rem;color:#CBD5E1;padding:5px 0}
+  .price-card li svg{color:var(--accent);margin-top:3px}
+  .price-card.popular{border-color:var(--accent);background:linear-gradient(180deg,rgba(34,197,94,.09),rgba(255,255,255,0));position:relative}
+  .price-card .badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-size:.74rem;font-weight:800;letter-spacing:.06em;border-radius:999px;padding:5px 13px;white-space:nowrap}
+  .price-note{text-align:center;color:var(--muted);font-size:.86rem;margin-top:20px}
+  /* FAQ */
+  .faq{max-width:760px;margin:0 auto}
+  .faq details{border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);margin-bottom:12px;padding:0 20px}
+  .faq summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;font-weight:600;font-size:1rem}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary svg{color:var(--muted);transition:transform .2s ease}
+  .faq details[open] summary svg{transform:rotate(180deg);color:var(--accent)}
+  .faq details p{color:var(--muted);font-size:.95rem;padding:0 0 18px}
+  /* Final CTA */
+  .cta-box{position:relative;text-align:center;border:1px solid rgba(34,197,94,.3);background:radial-gradient(600px 260px at 50% 0%,rgba(34,197,94,.16),transparent 70%),var(--surface);border-radius:24px;padding:64px 32px;overflow:hidden}
+  .cta-box h2{font-size:clamp(1.8rem,3.4vw,2.5rem)}
+  .cta-box p{color:var(--muted);max-width:520px;margin:12px auto 28px}
+  .cta-box .trust-line{justify-content:center;margin-top:22px}
+  /* Footer */
+  footer{border-top:1px solid var(--border);padding:36px 0 44px;color:var(--muted);font-size:.88rem}
+  .foot-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .foot-links{display:flex;gap:24px}
+  .foot-links a:hover{color:var(--text)}
+  @media (max-width:960px){
+    .hero-grid{grid-template-columns:1fr;gap:44px}
+    .steps{grid-template-columns:repeat(2,1fr)}
+    .grid-3{grid-template-columns:repeat(2,1fr)}
+    .strip-grid{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:680px){
+    .section{padding:64px 0}
+    .nav-links{display:none}
+    .grid-3,.grid-2,.steps{grid-template-columns:1fr}
+    .hero{padding:64px 0 56px}
+    .hero-ctas .btn{width:100%;justify-content:center}
+    .panel-foot{flex-direction:column;align-items:flex-start}
+    .strip-grid{grid-template-columns:1fr 1fr;gap:18px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
 
-  <header>
-    <div class="eye">👁️</div>
-    <h1>Tu web cuidada.<br><span>Sin sorpresas.</span></h1>
-    <p class="sub">Timepatch vigila tu servidor y tu WordPress día y noche: disco, caídas, actualizaciones, PHP, certificado SSL y respaldos. Cuando algo anda mal, te lo dice en español claro y te propone el arreglo.</p>
-    <a class="cta" href="#precios">Empezar — primera revisión gratis</a>
-    <a class="cta-ghost" href="#como-funciona">Cómo funciona</a>
-    <p class="note">Para negocios pequeños con WordPress. Sin contratos largos. Cancela cuando quieras.</p>
-  </header>
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Timepatch — inicio">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg></span>
+      Timepatch
+    </a>
+    <nav class="nav-links" aria-label="Secciones">
+      <a href="#vigila">Qué vigila</a>
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#precios">Precios</a>
+      <a href="#faq">Preguntas</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-primary btn-sm" href="mailto:hola@timepatch.dev?subject=Quiero%20mi%20primera%20revisi%C3%B3n%20gratis">Revisión gratis</a>
+    </div>
+  </div>
+</header>
 
-  <section>
-    <h2>Lo que vigila por ti</h2>
-    <p class="lead">Si tu web se cae un domingo a las 3 de la mañana, te enteras antes que tus clientes.</p>
-    <div class="grid">
-      <div class="card"><h3>💾 Disco y carga</h3><p>Espacio libre, carga del servidor y tiempo encendido. Aviso antes de que el disco lleno tumbe la web.</p></div>
-      <div class="card"><h3>🧩 WordPress, plugins y temas</h3><p>Versiones del core, plugins y temas. Te avisa qué está desactualizado y por qué importa.</p></div>
-      <div class="card"><h3>🐘 Versión de PHP</h3><p>Detecta PHP sin soporte de seguridad y te explica el riesgo antes de subir de versión.</p></div>
-      <div class="card"><h3>🔒 Certificado SSL</h3><p>Días que faltan para que expire. Nunca más el candado roto que espanta clientes.</p></div>
-      <div class="card"><h3>💾 Respaldos</h3><p>Verifica que el último respaldo exista y sea reciente. Sin respaldo, ningún arreglo es seguro.</p></div>
-      <div class="card"><h3>🧠 Diagnóstico con IA</h3><p>Un agente de IA lee el estado del servidor, prioriza los problemas y redacta el plan en lenguaje humano.</p></div>
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow"><span class="dot"></span>Para negocios pequeños con WordPress</span>
+        <h1 style="margin-top:18px">Tu web cuidada.<br><span>Sin sorpresas.</span></h1>
+        <p class="sub">Timepatch vigila tu servidor y tu WordPress día y noche: disco, caídas, actualizaciones, PHP, certificado SSL y respaldos. Cuando algo anda mal, te lo dice en español claro y te propone el arreglo.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="mailto:hola@timepatch.dev?subject=Quiero%20mi%20primera%20revisi%C3%B3n%20gratis">Pedir mi revisión gratis <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+          <a class="btn btn-ghost" href="#como-funciona">Cómo funciona</a>
+        </div>
+        <div class="trust-line">
+          <span><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Primera revisión gratis</span>
+          <span><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Sin tarjeta</span>
+          <span><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Cancela cuando quieras</span>
+        </div>
+      </div>
+
+      <div class="panel" role="img" aria-label="Ejemplo del panel de Timepatch: estado del servidor, disco al 92 por ciento, certificado SSL por vencer en 9 días y último respaldo hace 6 horas.">
+        <div class="panel-bar">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="title">Panel de Timepatch</span>
+          <span class="panel-tag">EJEMPLO</span>
+        </div>
+        <div class="panel-body">
+          <div class="panel-row">
+            <span class="panel-ic green"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg></span>
+            <div class="meta"><b>tienda-ejemplo.mx</b><small>Disponibilidad últimos 30 días · 99.98%</small></div>
+            <span class="pill ok">En línea</span>
+          </div>
+          <div class="panel-row">
+            <span class="panel-ic amber"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16h.01"/><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M21.946 12.013H2.054"/><path d="M6 16h.01"/></svg></span>
+            <div class="meta"><b>Disco raíz · 92%</b><small>3.2 GB libres de 40 GB</small><span class="bar"><i></i></span></div>
+            <span class="pill crit">Crítico</span>
+          </div>
+          <div class="panel-row">
+            <span class="panel-ic amber"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <div class="meta"><b>Certificado SSL</b><small>El candado se rompe si vence</small></div>
+            <span class="pill warn">Vence en 9 días</span>
+          </div>
+          <div class="panel-row">
+            <span class="panel-ic green"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg></span>
+            <div class="meta"><b>Último respaldo</b><small>Verificado y reciente</small></div>
+            <span class="pill ok">Hace 6 horas</span>
+          </div>
+          <div class="panel-foot">
+            <p><b>Plan propuesto:</b> respaldo primero, luego liberar disco, actualizar y renovar el SSL.</p>
+            <span class="mini">Revisar plan</span>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section id="como-funciona">
-    <h2>Cómo funciona: tú decides, siempre</h2>
-    <p class="lead">Timepatch propone. Tú apruebas. Nada se ejecuta sin tu permiso explícito.</p>
-    <div class="steps">
-      <div class="step"><h3>1. Timepatch revisa (solo lectura)</h3><p>Se conecta por SSH y solo lee: nunca escribe ni cambia nada durante la revisión.</p></div>
-      <div class="step"><h3>2. Diagnostica y prioriza</h3><p>La IA explica cada problema en español claro, con su evidencia y su urgencia real.</p></div>
-      <div class="step"><h3>3. Te propone un plan</h3><p>Cada arreglo viene como pasos con nivel de riesgo y cómo deshacerlo. El respaldo va siempre primero.</p></div>
-      <div class="step"><h3>4. Tú apruebas (o no)</h3><p>Revisas el plan y decides. Puedes aprobar todo, pedir cambios o rechazarlo. Sin tu aprobación, no se mueve nada.</p></div>
-      <div class="step"><h3>5. Ejecuta y deja constancia</h3><p>Si apruebas, se ejecuta y queda todo registrado en una auditoría que puedes revisar cuando quieras.</p></div>
+  <div class="strip">
+    <div class="wrap strip-grid">
+      <div class="strip-item"><b>24<em>/</em>7</b><span>Vigilancia continua, también de madrugada</span></div>
+      <div class="strip-item"><b>6<em> señales</em></b><span>Disco, caídas, WordPress, PHP, SSL y respaldos</span></div>
+      <div class="strip-item"><b>0<em> cambios</em></b><span>Sin tu aprobación explícita, nada se mueve</span></div>
+      <div class="strip-item"><b>1<em> revisión gratis</em></b><span>La primera, sin tarjeta y sin compromiso</span></div>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">El problema</p>
+        <h2>Tu web no avisa cuando se está rompiendo</h2>
+        <p class="lead">Los problemas de un servidor no llegan con alarma. Llegan como un cliente que ya no puede comprar.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="icon-tile amber"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+          <h3>Se cae un domingo a las 3 de la mañana</h3>
+          <p>Te enteras el lunes, cuando ya perdiste ventas del fin de semana y nadie te avisó.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile amber"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+          <h3>El candado del navegador se rompe</h3>
+          <p>El certificado SSL venció y tus clientes ven "sitio no seguro" justo cuando iban a pagar.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile amber"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16h.01"/><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M21.946 12.013H2.054"/><path d="M6 16h.01"/></svg></div>
+          <h3>El disco se llena en silencio</h3>
+          <p>Un día la web deja de guardar pedidos y de subir imágenes. El disco llegó al 100% sin avisar.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile amber"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></svg></div>
+          <h3>Plugins desactualizados por meses</h3>
+          <p>WordPress, los plugins y los temas se quedan viejos. Cada versión atrasada es una puerta abierta.</p>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section>
-    <h2>Así se ve un diagnóstico</h2>
-    <p class="lead">Ejemplo real del modo demo: un servidor con problemas.</p>
-    <div class="demo"><span class="crit">[CRÍTICO] Disco casi lleno</span>
+  <section class="section" id="vigila" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Qué vigila</p>
+        <h2>Lo que vigila por ti</h2>
+        <p class="lead">Seis señales de salud, revisadas en cada ronda. Si algo sale de lo normal, lo ves en español claro, no en códigos de error.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="icon-tile"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16h.01"/><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M21.946 12.013H2.054"/><path d="M6 16h.01"/></svg></div>
+          <h3>Disco y carga, bajo control</h3>
+          <p>Espacio libre, carga del servidor y tiempo encendido. Aviso antes de que el disco lleno tumbe la web.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></svg></div>
+          <h3>WordPress al día, sin sorpresas</h3>
+          <p>Versiones del core, plugins y temas. Te avisa qué está desactualizado y por qué importa.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile sky"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></div>
+          <h3>PHP sin soporte, detectado a tiempo</h3>
+          <p>Detecta PHP sin soporte de seguridad y te explica el riesgo antes de subir de versión.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <h3>El candado, siempre verde</h3>
+          <p>Días que faltan para que expire el certificado SSL. Nunca más el candado roto que espanta clientes.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile sky"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg></div>
+          <h3>Respaldos que sí existen</h3>
+          <p>Verifica que el último respaldo exista y sea reciente. Sin respaldo, ningún arreglo es seguro.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg></div>
+          <h3>Diagnóstico con IA, en humano</h3>
+          <p>Un agente de IA lee el estado del servidor, prioriza los problemas y redacta el plan en lenguaje humano.</p>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:32px">
+        <a class="btn btn-ghost" href="mailto:hola@timepatch.dev?subject=Quiero%20mi%20primera%20revisi%C3%B3n%20gratis">Pedir mi revisión gratis <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="como-funciona" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Cómo funciona</p>
+        <h2>Tú decides, siempre</h2>
+        <p class="lead">Timepatch propone. Tú apruebas. Nada se ejecuta sin tu permiso explícito.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><h3>Revisa, solo lectura</h3><p>Se conecta por SSH y solo lee: nunca escribe ni cambia nada durante la revisión.</p></div>
+        <div class="step"><h3>Diagnostica y prioriza</h3><p>La IA explica cada problema en español claro, con su evidencia y su urgencia real.</p></div>
+        <div class="step"><h3>Te propone un plan</h3><p>Cada arreglo viene como pasos con nivel de riesgo y cómo deshacerlo. El respaldo va siempre primero.</p></div>
+        <div class="step"><h3>Tú apruebas (o no)</h3><p>Revisas el plan y decides. Puedes aprobar todo, pedir cambios o rechazarlo. Sin tu aprobación, no se mueve nada.</p></div>
+        <div class="step"><h3>Ejecuta y deja constancia</h3><p>Si apruebas, se ejecuta y queda todo registrado en una auditoría que puedes revisar cuando quieras.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head center">
+        <p class="kicker">El demo</p>
+        <h2>Así se ve un diagnóstico</h2>
+        <p class="lead">Ejemplo del modo demo: un servidor con problemas, explicado como se lo explicarías a un socio.</p>
+      </div>
+      <div class="terminal">
+        <div class="terminal-bar">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="title">timepatch · diagnóstico de ejemplo</span>
+        </div>
+        <div class="terminal-body"><span class="crit">[CRÍTICO] Disco casi lleno</span>
   El disco raíz está al 92% (3.2 GB libres de 40 GB).
 <span class="crit">[CRÍTICO] Certificado SSL por vencer</span>
   El certificado vence en 9 días. Si vence, los navegadores marcarán la web como no segura.
@@ -90,42 +383,167 @@
   Está en 5.8 y hay una actualización a 6.0.1.
 <span class="ok">Plan propuesto: respaldo primero, luego liberar disco, actualizar y renovar el SSL.</span>
 <span class="ok">Estado: borrador — nada ejecutado hasta que tú lo apruebes.</span></div>
-  </section>
-
-  <section>
-    <h2>Seguridad, en serio</h2>
-    <div class="grid">
-      <div class="card"><h3>👁️ Solo lectura</h3><p>La revisión no escribe nada en tu servidor. Los cambios viven detrás de tu aprobación.</p></div>
-      <div class="card"><h3>✋ Aprobación explícita</h3><p>Cada plan se aprueba paso a paso. El agente nunca se auto-aprueba.</p></div>
-      <div class="card"><h3>📋 Auditoría completa</h3><p>Cada chequeo, propuesta, aprobación y ejecución queda registrado con fecha y responsable.</p></div>
-      <div class="card"><h3>💾 Respaldo primero</h3><p>Ningún plan de cambios empieza sin un respaldo. Si algo sale mal, se restaura.</p></div>
-      <div class="card"><h3>🔑 Tus llaves, tus reglas</h3><p>Acceso por llave SSH, revocable cuando quieras. Sin contraseñas guardadas.</p></div>
-      <div class="card"><h3>🧪 Modo de prueba</h3><p>Antes de tocar nada puedes ver un dry-run: qué haría, paso por paso, sin hacerlo.</p></div>
+      </div>
+      <p class="demo-note">El diagnóstico real de tu servidor se ve igual: problemas ordenados por urgencia, con su plan y su riesgo.</p>
     </div>
   </section>
 
-  <section id="precios">
-    <h2>Precios</h2>
-    <p class="lead">Precios orientativos de lanzamiento. El plan se confirma contigo antes de cobrar nada.</p>
-    <div class="grid">
-      <div class="card price"><span class="badge">PARA EMPEZAR</span><h3>Esencial</h3><p class="amount">$25<span class="per">/mes</span></p><p>1 sitio WordPress · revisión diaria · alertas de disco, SSL y caídas · reporte mensual</p></div>
-      <div class="card price popular"><span class="badge">EL MÁS PEDIDO</span><h3>Cuidado</h3><p class="amount">$49<span class="per">/mes</span></p><p>Hasta 3 sitios · revisión cada 6 horas · diagnóstico con IA y planes de arreglo · respaldo verificado</p></div>
-      <div class="card price"><span class="badge">NEGOCIOS CON MÁS TRÁFICO</span><h3>Negocio</h3><p class="amount">$89<span class="per">/mes</span></p><p>Hasta 10 sitios · revisión cada hora · prioridad en arreglos · reporte y llamada mensual</p></div>
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Seguridad</p>
+        <h2>Seguridad, en serio</h2>
+        <p class="lead">Cuidar un servidor es un trabajo de confianza. Estas son las reglas que no se negocian.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="icon-tile"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <h3>Solo lectura</h3>
+          <p>La revisión no escribe nada en tu servidor. Los cambios viven detrás de tu aprobación.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <h3>Aprobación explícita</h3>
+          <p>Cada plan se aprueba paso a paso. El agente nunca se auto-aprueba.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile sky"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m9 15 2 2 4-4"/></svg></div>
+          <h3>Auditoría completa</h3>
+          <p>Cada chequeo, propuesta, aprobación y ejecución queda registrado con fecha y responsable.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg></div>
+          <h3>Respaldo primero</h3>
+          <p>Ningún plan de cambios empieza sin un respaldo. Si algo sale mal, se restaura.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile sky"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+          <h3>Tus llaves, tus reglas</h3>
+          <p>Acceso por llave SSH, revocable cuando quieras. Sin contraseñas guardadas.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></div>
+          <h3>Modo de prueba</h3>
+          <p>Antes de tocar nada puedes ver un dry-run: qué haría, paso por paso, sin hacerlo.</p>
+        </div>
+      </div>
     </div>
-    <p class="note">Precios orientativos (rango real del mercado de cuidado de WordPress: $25–$435/mes; lo típico es $50–$200). La primera revisión es gratis y sin compromiso.</p>
   </section>
 
-  <section style="text-align:center;">
-    <h2>¿Tu web está bien hoy?</h2>
-    <p class="lead">Pide tu primera revisión gratis. Te decimos qué encontramos y qué haríamos, sin tocar nada.</p>
-    <a class="cta" href="mailto:hola@timepatch.dev">Pedir mi revisión gratis</a>
-    <p class="note">Escríbenos y te decimos cómo conectar tu servidor de forma segura.</p>
+  <section class="section" id="precios" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head center">
+        <p class="kicker">Precios</p>
+        <h2>Un plan para cada negocio</h2>
+        <p class="lead">Precios orientativos de lanzamiento. El plan se confirma contigo antes de cobrar nada.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card price-card">
+          <p class="plan">Para empezar</p>
+          <h3 style="margin-top:6px">Esencial</h3>
+          <p class="amount">$25<span>/mes</span></p>
+          <p class="desc">Para una web que necesita ojos encima sin complicarse.</p>
+          <ul>
+            <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>1 sitio WordPress</li>
+            <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Revisión diaria</li>
+            <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Alertas de disco, SSL y caídas</li>
+            <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Reporte mensual</li>
+          </ul>
+          <a class="btn btn-ghost" href="mailto:hola@timepatch.dev?subject=Quiero%20el%20plan%20Esencial">Empezar con Esencial</a>
+        </div>
+        <div class="card price-card popular">
+          <span class="badge">EL MÁS PEDIDO</span>
+          <p class="plan">Recomendado</p>
+          <h3 style="margin-top:6px">Cuidado</h3>
+          <p class="amount">$49<span>/mes</span></p>
+          <p class="desc">Para negocios que viven de su web y no pueden caerse.</p>
+          <ul>
+            <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Hasta 3 sitios</li>
+            <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Revisión cada 6 horas</li>
+            <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Diagnóstico con IA y planes de arreglo</li>
+            <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Respaldo verificado</li>
+          </ul>
+          <a class="btn btn-primary" href="mailto:hola@timepatch.dev?subject=Quiero%20el%20plan%20Cuidado">Empezar con Cuidado <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        </div>
+        <div class="card price-card">
+          <p class="plan">Negocios con más tráfico</p>
+          <h3 style="margin-top:6px">Negocio</h3>
+          <p class="amount">$89<span>/mes</span></p>
+          <p class="desc">Para varias webs con tráfico alto y prioridad real.</p>
+          <ul>
+            <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Hasta 10 sitios</li>
+            <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Revisión cada hora</li>
+            <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Prioridad en arreglos</li>
+            <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Reporte y llamada mensual</li>
+          </ul>
+          <a class="btn btn-ghost" href="mailto:hola@timepatch.dev?subject=Quiero%20el%20plan%20Negocio">Empezar con Negocio</a>
+        </div>
+      </div>
+      <p class="price-note">Rango real del mercado de cuidado de WordPress: $25–$435/mes; lo típico es $50–$200. La primera revisión es gratis y sin compromiso.</p>
+    </div>
   </section>
 
-</div>
+  <section class="section" id="faq" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head center">
+        <p class="kicker">Preguntas</p>
+        <h2>Lo que nos preguntan antes de empezar</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>¿Timepatch toca o cambia algo en mi servidor solo? <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>No. La revisión es solo lectura. Cuando hay algo que arreglar, recibes un plan con pasos, riesgo y cómo deshacerlo, y nada se ejecuta hasta que tú lo apruebas.</p>
+        </details>
+        <details>
+          <summary>¿Qué pasa si un arreglo sale mal? <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>Ningún plan empieza sin un respaldo verificado. Si algo sale mal, se restaura. Además, después de cada cambio se verifica la salud del sitio y hay vuelta atrás automática.</p>
+        </details>
+        <details>
+          <summary>¿Cómo se conecta a mi servidor? <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>Por llave SSH, que tú puedes revocar cuando quieras. No se guardan contraseñas. Te decimos paso a paso cómo conectar tu servidor de forma segura.</p>
+        </details>
+        <details>
+          <summary>¿Necesito tarjeta para la primera revisión? <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>No. La primera revisión es gratis y sin compromiso. Te decimos qué encontramos y qué haríamos, sin tocar nada y sin pedirte la tarjeta.</p>
+        </details>
+        <details>
+          <summary>¿Mi web tiene que ser WordPress? <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>Timepatch cubre servidor y WordPress juntos. Si tu web es WordPress en un VPS o hosting con acceso SSH, es el caso ideal. Escríbenos y te decimos si tu caso encaja.</p>
+        </details>
+        <details>
+          <summary>¿Qué datos ven ustedes de mi negocio? <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>Solo el estado técnico del servidor y del sitio: disco, versiones, certificado, respaldos y disponibilidad. No leemos el contenido de tus clientes ni tus ventas.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <div class="cta-box">
+        <h2>¿Tu web está bien hoy?</h2>
+        <p>Pide tu primera revisión gratis. Te decimos qué encontramos y qué haríamos, sin tocar nada.</p>
+        <a class="btn btn-primary" href="mailto:hola@timepatch.dev?subject=Quiero%20mi%20primera%20revisi%C3%B3n%20gratis">Pedir mi revisión gratis <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        <div class="trust-line">
+          <span><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Sin tarjeta</span>
+          <span><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Sin compromiso</span>
+          <span><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Respuesta en español claro</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
 <footer>
-  <p>Timepatch — el agente que cuida servidores y webs de negocios pequeños.</p>
-  <p>timepatch.dev — Vigila · Diagnostica · Propone · Tú apruebas.</p>
+  <div class="wrap foot-inner">
+    <span><strong style="color:var(--text)">Timepatch</strong> — el agente que cuida servidores y webs de negocios pequeños.</span>
+    <span class="foot-links">
+      <a href="https://github.com/Latzii/timepatch">GitHub</a>
+      <a href="mailto:hola@timepatch.dev">hola@timepatch.dev</a>
+      <a href="#top">Volver arriba</a>
+    </span>
+  </div>
+  <div class="wrap" style="margin-top:14px;color:var(--muted-2)">Vigila · Diagnostica · Propone · Tú apruebas.</div>
 </footer>
 </body>
 </html>
