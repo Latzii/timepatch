@@ -6,7 +6,8 @@
  *   timepatch diagnose --demo [--provider rules|gemini|claude]  Diagnostica
  *   timepatch plan     --demo [--server sano|problemas]   Genera un plan (propuesta, no ejecuta)
  *   timepatch approve <plan-id> [--dry-run]              Aprueba el plan; el dry-run previo es OBLIGATORIO (R7)
- *   timepatch execute <plan-id>                          Ejecuta un plan ya aprobado (simulado en demo)
+ *   timepatch execute <plan-id> [--ssh]                  Ejecuta un plan ya aprobado (simulado por defecto; --ssh = real por SSH)
+ *   timepatch ssh-setup --pubkey <ruta>                  Imprime la línea de authorized_keys (forced command, R11) y los pasos del servidor
  *   timepatch audit [--limit N]                          Muestra la auditoría
  *   timepatch status                                     Estado de los proveedores de IA
  *   timepatch plans                                      Lista los planes guardados
@@ -17,7 +18,9 @@
  *
  * Servidor real por SSH: en vez de --demo, pasa --ssh con variables de entorno
  * TIMEPATCH_SSH_HOST, TIMEPATCH_SSH_USER, TIMEPATCH_SSH_KEY, TIMEPATCH_WP_PATH, TIMEPATCH_DOMAIN,
- * TIMEPATCH_BACKUP_DIR. Ver README.
+ * TIMEPATCH_BACKUP_DIR. Ver README. La ejecución real exige que el plan sea
+ * de ese mismo servidor (plan.serverId == TIMEPATCH_SSH_HOST) y un usuario
+ * SSH dedicado que no sea root (R11).
  */
 import { collectDemo, DEMO_SERVERS, type DemoServerId } from './collectors/demo';
 import { collectViaSsh } from './collectors/ssh';
@@ -25,6 +28,8 @@ import { diagnose, providerStatus } from './diagnose';
 import { buildPlan } from './plan';
 import { approvePlan, executePlan, PlanStore, stopController } from './approval';
 import { AuditLog, defaultDataDir } from './audit';
+import { SSH_GUARD_DEFAULT_PATH, buildAuthorizedKeysLine } from './ssh-hardening';
+import { readFileSync } from 'node:fs';
 import type { ProviderName, ServerReport, SshTarget } from './types';
 
 function usage(): void {
@@ -35,10 +40,16 @@ Uso:
   timepatch diagnose --demo [--server sano|problemas] [--provider rules|gemini|claude]
   timepatch plan     --demo [--server sano|problemas] [--provider rules|gemini|claude]
   timepatch approve <plan-id> [--dry-run]
-  timepatch execute <plan-id>
+  timepatch execute <plan-id> [--ssh] [--dry-run]
+  timepatch ssh-setup --pubkey <ruta> [--guard <ruta>]
   timepatch audit [--limit N]
   timepatch plans
   timepatch status
+
+Ejecución: por defecto es SIMULADA (demo). Con --ssh ejecuta de verdad por
+SSH contra TIMEPATCH_SSH_HOST; exige un plan generado con un chequeo --ssh
+de ese mismo servidor y un usuario dedicado que no sea root (R11).
+Ver: timepatch ssh-setup --pubkey ~/.ssh/timepatch_ed25519.pub
 
 Modelo de costo: rules y gemini son $0 en desarrollo. Claude está desactivado
 por defecto; se activa solo con ANTHROPIC_API_KEY + CLAUDE_ENABLED=true, y su
@@ -153,7 +164,7 @@ async function main(): Promise<void> {
         audit.append('diagnose', report.serverId, `Diagnóstico con ${diag.provider}${diag.rulesOnly ? ' (solo reglas, sin IA)' : ''}: ${diag.findings.length} hallazgo(s).`);
         if (diag.injectionFlagged) {
           audit.append('suspicious_input', report.serverId, 'El diagnóstico contenía texto con apariencia de instrucciones; el hook anti-inyección (R14) lo neutralizó antes de usarlo.');
-          console.log('\n⚠️  Aviso: el diagnóstico contenía contenido sospechoso y fue neutralizado (ver auditoría: suspicious_input).');
+          console.log('\n[AVISO]  el diagnóstico contenía contenido sospechoso y fue neutralizado (ver auditoría: suspicious_input).');
         }
         console.log(`\nDiagnóstico — proveedor: ${diag.provider}${diag.rulesOnly ? ' (solo reglas, sin IA)' : ''}`);
         console.log(`Resumen: ${diag.summary}`);
@@ -175,7 +186,7 @@ async function main(): Promise<void> {
         audit.append('plan_created', report.serverId, `Plan ${plan.id} creado (${plan.steps.length} pasos). Estado: draft — NADA ejecutado.`, plan.id);
         console.log(`\nPlan ${plan.id} creado para ${report.serverId} (estado: draft — nada ejecutado).`);
         console.log(`Staging: ${report.staging.detected ? 'detectado' : 'NO detectado'} — ${report.staging.detail}`);
-        if (plan.riskNote) console.log(`⚠️  ${plan.riskNote}`);
+        if (plan.riskNote) console.log(`[AVISO] ${plan.riskNote}`);
         console.log(`Diagnóstico: ${diag.summary}`);
         for (const s of plan.steps) {
           console.log(`  [${s.risk.toUpperCase()}] ${s.title}\n      ${s.description}\n      Comando: ${s.command}\n      Rollback: ${s.rollback}`);
@@ -200,10 +211,14 @@ async function main(): Promise<void> {
       }
       case 'execute': {
         const planId = args[1];
-        if (!planId) throw new Error('Falta el id del plan: timepatch execute <plan-id>');
+        if (!planId) throw new Error('Falta el id del plan: timepatch execute <plan-id> [--ssh]');
+        const useSsh = hasFlag(args, '--ssh');
         const result = await executePlan(store, audit, planId, {
           dryRun: hasFlag(args, '--dry-run'),
-          simulate: true, // en el CLI de fase 2 la ejecución es simulada; la real por SSH llega con el servidor conectado
+          // Sin --ssh la ejecución es simulada (demo); con --ssh es real por
+          // SSH, detrás de la misma puerta de aprobación + dry-run (R7).
+          simulate: !useSsh,
+          sshTarget: useSsh ? sshTargetFromEnv() : undefined,
           onProgress: (line) => console.log(`  ${line}`),
         });
         if (result.dryRun) {
@@ -212,9 +227,40 @@ async function main(): Promise<void> {
           console.log(`Ejecución abortada (parada limpia). El plan quedó en estado '${result.plan.status}'. Ver auditoría.`);
         } else if (!result.executed) {
           console.log(`Ejecución FALLIDA. El plan quedó en estado '${result.plan.status}'. Ver auditoría.`);
+        } else if (useSsh) {
+          console.log('Ejecución real por SSH registrada en la auditoría.');
         } else {
-          console.log('Ejecución simulada registrada en la auditoría.');
+          console.log('Ejecución simulada registrada en la auditoría. Para ejecutar de verdad: timepatch execute ' + planId + ' --ssh');
         }
+        break;
+      }
+      case 'ssh-setup': {
+        const pubkeyPath = flag(args, '--pubkey');
+        if (!pubkeyPath) throw new Error('Falta la llave pública: timepatch ssh-setup --pubkey <ruta> [--guard <ruta>]');
+        const guardPath = flag(args, '--guard') ?? SSH_GUARD_DEFAULT_PATH;
+        const line = buildAuthorizedKeysLine(readFileSync(pubkeyPath, 'utf-8'), guardPath);
+        console.log(`\nMínimo privilegio SSH (R11) — configuración del servidor para el usuario dedicado.
+No ejecuta nada en remoto: solo imprime lo que hay que poner en el servidor.
+
+1. Crea el usuario dedicado (sin sudo, sin shell de login) y su .ssh:
+     sudo adduser --disabled-password --shell /usr/sbin/nologin timepatch
+     sudo mkdir -p /home/timepatch/.ssh && sudo chmod 700 /home/timepatch/.ssh
+     sudo chown -R timepatch:timepatch /home/timepatch/.ssh
+
+2. Instala el guard (forced command) y dale permiso de ejecución:
+     sudo cp scripts/timepatch-ssh-guard.sh ${guardPath}
+     sudo chmod 755 ${guardPath}
+
+3. Añade esta línea a /home/timepatch/.ssh/authorized_keys (una sola línea):
+     ${line}
+
+4. Permisos de authorized_keys y prueba de solo lectura:
+     sudo chmod 600 /home/timepatch/.ssh/authorized_keys
+     sudo chown timepatch:timepatch /home/timepatch/.ssh/authorized_keys
+     timepatch check --ssh   (con TIMEPATCH_SSH_USER=timepatch)
+
+La llave solo puede ejecutar los comandos de la allowlist (el guard los
+valida); no abre shell ni reenvía puertos. El usuario nunca es root.`);
         break;
       }
       case 'audit': {

@@ -10,10 +10,10 @@
  * Si WP-CLI no está instalado en el servidor, WordPress/plugins/temas
  * quedan marcados como "no disponible" en lugar de fallar todo el chequeo.
  */
-import { readFileSync } from 'node:fs';
 import { Client } from 'ssh2';
 import type { ServerReport, SshTarget } from '../types';
 import { daysUntil, parseDf, parsePhpVersion, parseSslEndDate, parseUptime, parseWpPluginList, parseWpThemeList } from './parsers';
+import { quoteIfNeeded, readPrivateKey, validateSshTargetOrThrow } from '../ssh-hardening';
 
 /** Versiones de PHP que ya llegaron a fin de vida (lista corta, actualizable). */
 const PHP_EOL = new Set(['7.4', '8.0', '8.1']);
@@ -36,6 +36,9 @@ function execSsh(conn: Client, command: string): Promise<{ stdout: string; stder
 }
 
 function connect(target: SshTarget): Promise<Client> {
+  // R11: la configuración se valida antes de conectar (root rechazado,
+  // rutas y dominio sin metacaracteres); la llave debe ser 600/400.
+  validateSshTargetOrThrow(target);
   return new Promise((resolve, reject) => {
     const conn = new Client();
     conn
@@ -45,7 +48,7 @@ function connect(target: SshTarget): Promise<Client> {
         host: target.host,
         port: target.port ?? 22,
         username: target.username,
-        privateKey: target.privateKeyPath ? readFileSync(target.privateKeyPath) : undefined,
+        privateKey: target.privateKeyPath ? readPrivateKey(target.privateKeyPath) : undefined,
       });
   });
 }
@@ -63,28 +66,28 @@ export async function collectViaSsh(target: SshTarget): Promise<ServerReport> {
     const php = await execSsh(conn, 'php -v');
     const ssl = await execSsh(
       conn,
-      `echo | openssl s_client -connect ${target.domain}:443 -servername ${target.domain} 2>/dev/null | openssl x509 -noout -enddate`,
+      `echo | openssl s_client -connect ${quoteIfNeeded(target.domain + ':443')} -servername ${quoteIfNeeded(target.domain)} 2>/dev/null | openssl x509 -noout -enddate`,
     );
     const backup = await execSsh(
       conn,
-      `ls -t ${target.backupDir} 2>/dev/null | head -1 | xargs -I{} stat -c %Y ${target.backupDir}/{} 2>/dev/null || echo none`,
+      `ls -t ${quoteIfNeeded(target.backupDir)} 2>/dev/null | head -1 | xargs -I{} stat -c %Y ${quoteIfNeeded(target.backupDir)}/{} 2>/dev/null || echo none`,
     );
 
     // WordPress vía WP-CLI (opcional: si no existe, se marca como no disponible).
-    const wpCore = await execSsh(conn, `wp core version --path=${target.wpPath} 2>/dev/null || echo unavailable`);
-    const wpPlugins = await execSsh(conn, `wp plugin list --format=json --path=${target.wpPath} 2>/dev/null || echo []`);
-    const wpThemes = await execSsh(conn, `wp theme list --format=json --path=${target.wpPath} 2>/dev/null || echo []`);
+    const wpCore = await execSsh(conn, `wp core version --path=${quoteIfNeeded(target.wpPath)} 2>/dev/null || echo unavailable`);
+    const wpPlugins = await execSsh(conn, `wp plugin list --format=json --path=${quoteIfNeeded(target.wpPath)} 2>/dev/null || echo []`);
+    const wpThemes = await execSsh(conn, `wp theme list --format=json --path=${quoteIfNeeded(target.wpPath)} 2>/dev/null || echo []`);
 
     // Detección de staging (R10, solo lectura): ruta *-staging o subdominio
     // staging/dev que responda HTTP 200. Si no hay staging, el plan sube el
     // riesgo de los pasos de actualización.
     const stagingPaths = await execSsh(
       conn,
-      `ls -d ${target.wpPath}-staging ${target.wpPath}/staging /var/www/staging.${target.domain} 2>/dev/null || true`,
+      `ls -d ${quoteIfNeeded(target.wpPath + '-staging')} ${quoteIfNeeded(target.wpPath + '/staging')} ${quoteIfNeeded('/var/www/staging.' + target.domain)} 2>/dev/null || true`,
     );
     const stagingHttp = await execSsh(
       conn,
-      `curl -s -o /dev/null -w '%{http_code}' --max-time 5 https://staging.${target.domain} || echo 000`,
+      `curl -s -o /dev/null -w '%{http_code}' --max-time 5 ${quoteIfNeeded('https://staging.' + target.domain)} || echo 000`,
     );
     const stagingPathFound = stagingPaths.stdout.trim().length > 0;
     const stagingHttpOk = stagingHttp.stdout.trim() === '200';

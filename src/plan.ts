@@ -11,6 +11,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Diagnosis, Plan, PlanStep } from './types';
 import { MAX_STEPS, bumpRisk, validatePlan } from './policy';
+import { quoteIfNeeded } from './ssh-hardening';
 
 let stepCounter = 0;
 
@@ -44,7 +45,7 @@ export function buildPlan(diagnosis: Diagnosis, serverId: string, wpPath: string
         'Respaldo completo antes de tocar nada',
         'Copia de archivos y base de datos. Si algo sale mal, se restaura desde aquí.',
         'low',
-        `wp db export /tmp/timepatch-backup-$(date +%F).sql --path=${wpPath} && tar -czf /tmp/timepatch-backup-$(date +%F).tgz ${wpPath}`,
+        `wp db export /tmp/timepatch-backup-$(date +%F).sql --path=${quoteIfNeeded(wpPath)} && tar -czf /tmp/timepatch-backup-$(date +%F).tgz ${quoteIfNeeded(wpPath)}`,
         'No aplica: el respaldo es la red de seguridad, no un cambio.',
       ),
     );
@@ -56,7 +57,7 @@ export function buildPlan(diagnosis: Diagnosis, serverId: string, wpPath: string
         'Liberar espacio en disco',
         'Limpiar caché, logs viejos y respaldos locales antiguos. No borra contenido del sitio.',
         'medium',
-        `find ${wpPath}/wp-content/cache -type f -mtime +30 -delete; find /var/log -name '*.gz' -mtime +30 -delete; df -h /`,
+        `find ${quoteIfNeeded(wpPath + '/wp-content/cache')} -type f -mtime +30 -delete; find /var/log -name '*.gz' -mtime +30 -delete; df -h /`,
         'Los archivos borrados son temporales; no hay rollback necesario.',
       ),
     );
@@ -69,9 +70,9 @@ export function buildPlan(diagnosis: Diagnosis, serverId: string, wpPath: string
         'Subir el core a la última versión estable con WP-CLI y verificar que el sitio responde.',
         'medium',
         siteUrl
-          ? `wp core update --path=${wpPath} && wp core version --path=${wpPath} && curl -s -o /dev/null -w '%{http_code}' ${siteUrl}`
-          : `wp core update --path=${wpPath} && wp core version --path=${wpPath}`,
-        `wp core update --version=<versión anterior> --force --path=${wpPath} (o restaurar el respaldo).`,
+          ? `wp core update --path=${quoteIfNeeded(wpPath)} && wp core version --path=${quoteIfNeeded(wpPath)} && curl -s -o /dev/null -w '%{http_code}' ${quoteIfNeeded(siteUrl)}`
+          : `wp core update --path=${quoteIfNeeded(wpPath)} && wp core version --path=${quoteIfNeeded(wpPath)}`,
+        `wp core update --version=<versión anterior> --force --path=${quoteIfNeeded(wpPath)} (o restaurar el respaldo).`,
       ),
     );
   }
@@ -82,8 +83,8 @@ export function buildPlan(diagnosis: Diagnosis, serverId: string, wpPath: string
         'Actualizar plugins pendientes',
         'Actualizar solo los plugins con actualización disponible, uno por uno, verificando el sitio entre cada uno.',
         'low',
-        `wp plugin update --all --path=${wpPath} && wp plugin list --path=${wpPath}`,
-        `Restaurar el respaldo o reinstalar la versión anterior: wp plugin install <slug> --version=<anterior> --force --path=${wpPath}.`,
+        `wp plugin update --all --path=${quoteIfNeeded(wpPath)} && wp plugin list --path=${quoteIfNeeded(wpPath)}`,
+        `Restaurar el respaldo o reinstalar la versión anterior: wp plugin install <slug> --version=<anterior> --force --path=${quoteIfNeeded(wpPath)}.`,
       ),
     );
   }
@@ -94,7 +95,7 @@ export function buildPlan(diagnosis: Diagnosis, serverId: string, wpPath: string
         'Actualizar temas pendientes',
         'Actualizar los temas con actualización disponible.',
         'low',
-        `wp theme update --all --path=${wpPath}`,
+        `wp theme update --all --path=${quoteIfNeeded(wpPath)}`,
         'Restaurar el respaldo o reinstalar la versión anterior del tema.',
       ),
     );

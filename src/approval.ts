@@ -33,6 +33,7 @@ import {
   validateCommand,
   validatePlan,
 } from './policy';
+import { quoteIfNeeded, readPrivateKey, shellQuote, validateSshTargetOrThrow } from './ssh-hardening';
 
 export class PlanStore {
   private file: string;
@@ -263,6 +264,14 @@ export async function executePlan(
       `El plan ${planId} está en estado '${plan.status}'. Nada se ejecuta sin aprobación explícita: primero 'timepatch approve ${planId} --dry-run'.`,
     );
   }
+  // La ejecución real solo corre contra el servidor del plan: un plan del
+  // demo (u otro servidor) nunca se ejecuta por SSH en un destino distinto.
+  if (opts.sshTarget && plan.serverId !== opts.sshTarget.host) {
+    throw new Error(
+      `El plan ${planId} es del servidor ${plan.serverId} y no coincide con el destino SSH ${opts.sshTarget.host}. ` +
+        `Genera el plan con un chequeo --ssh de ese servidor antes de ejecutarlo.`,
+    );
+  }
   if (executionBreaker.isTripped()) {
     audit.append(
       'circuit_breaker',
@@ -392,13 +401,39 @@ function execSshCommand(conn: Client, command: string): Promise<{ stdout: string
   });
 }
 
-/** R8 real: el respaldo debe existir, no estar vacío y ser un tar válido. */
-async function verifyBackupViaSsh(conn: Client): Promise<boolean> {
+/**
+ * R8 real: el respaldo debe existir, no estar vacío y ser un tar válido.
+ * Devuelve la ruta del respaldo verificado (el más reciente) o null si no
+ * hay ninguno válido. El nombre viene del servidor: siempre se
+ * entrecomilla antes de interpolarlo en un comando.
+ */
+async function verifyBackupViaSsh(conn: Client): Promise<string | null> {
   const list = await execSshCommand(conn, 'ls -t /tmp/timepatch-backup-*.tgz 2>/dev/null | head -1');
   const file = list.stdout.trim().split('\n')[0]?.trim();
-  if (!file) return false;
-  const check = await execSshCommand(conn, `test -s ${file} && tar -tzf ${file} >/dev/null 2>&1 && echo OK`);
-  return check.stdout.trim() === 'OK';
+  if (!file) return null;
+  const check = await execSshCommand(conn, `test -s ${shellQuote(file)} && tar -tzf ${shellQuote(file)} >/dev/null 2>&1 && echo OK`);
+  return check.stdout.trim() === 'OK' ? file : null;
+}
+
+/**
+ * Restaura el respaldo completo (archivos + base de datos) por SSH.
+ * Es el rollback de último recurso cuando un paso no tiene un comando de
+ * vuelta atrás ejecutable. Los comandos se validan contra la política
+ * antes de correr y el nombre del respaldo se entrecomilla. Devuelve true
+ * si los dos comandos terminaron con código 0.
+ */
+async function restoreBackupViaSsh(conn: Client, wpPath: string, backupFile: string): Promise<boolean> {
+  const sqlFile = backupFile.replace(/\.tgz$/, '.sql');
+  const commands = [
+    `tar -xzf ${shellQuote(backupFile)} -C /`,
+    `wp db import ${shellQuote(sqlFile)} --path=${quoteIfNeeded(wpPath)}`,
+  ];
+  for (const c of commands) {
+    if (!validateCommand(c).ok) return false;
+    const r = await execSshCommand(conn, c);
+    if (r.code !== 0) return false;
+  }
+  return true;
 }
 
 /**
@@ -415,17 +450,20 @@ export async function executeViaSsh(target: SshTarget, plan: Plan, opts: SshExec
   };
   const stop = opts.stop ?? stopController;
   const timeoutMs = opts.stepTimeoutMs ?? STEP_TIMEOUT_MS;
+  // R11: validar antes de conectar (root rechazado, llave 600/400).
+  validateSshTargetOrThrow(target);
   const conn = new Client();
   await new Promise<void>((resolve, reject) => {
     conn.on('ready', () => resolve()).on('error', reject).connect({
       host: target.host,
       port: target.port ?? 22,
       username: target.username,
-      privateKey: target.privateKeyPath ? readFileSync(target.privateKeyPath) : undefined,
+      privateKey: target.privateKeyPath ? readPrivateKey(target.privateKeyPath) : undefined,
     });
   });
   try {
     const executed: PlanStep[] = [];
+    let backupFile: string | null = null;
     for (const s of plan.steps) {
       if (stop.isStopped()) {
         return { log, failed: false, aborted: true, reason: 'parada solicitada entre pasos' };
@@ -460,8 +498,9 @@ export async function executeViaSsh(target: SshTarget, plan: Plan, opts: SshExec
           push('[respaldo NO verificado] el respaldo no existe, está vacío o el tar es inválido. Plan fallido, no se continúa.');
           return { log, failed: true, aborted: false, reason: 'la verificación del respaldo falló' };
         }
-        opts.audit?.append('backup_verified', plan.serverId, `Respaldo del plan ${plan.id} verificado: existe, no está vacío y el tar es válido.`, plan.id);
-        push('[respaldo verificado] existe, no está vacío y el tar es válido.');
+        backupFile = verified;
+        opts.audit?.append('backup_verified', plan.serverId, `Respaldo del plan ${plan.id} verificado: ${verified} existe, no está vacío y el tar es válido.`, plan.id);
+        push(`[respaldo verificado] ${verified} existe, no está vacío y el tar es válido.`);
       }
     }
 
@@ -471,16 +510,37 @@ export async function executeViaSsh(target: SshTarget, plan: Plan, opts: SshExec
       opts.audit?.append('health_check', plan.serverId, `Chequeo de salud de ${plan.siteUrl}: ${healthy ? 'HTTP 200' : 'FALLO'}.`, plan.id);
       if (!healthy) {
         opts.audit?.append('health_check_failed', plan.serverId, `El sitio ${plan.siteUrl} no responde HTTP 200 tras los cambios. Rollback automático.`, plan.id);
+        let needsRestore = false;
         for (const s of [...executed].reverse()) {
           const rb = executableRollback(s.rollback);
           if (rb) {
             const r = await execSshCommand(conn, rb);
             push(`[rollback] [${s.id}] ${s.title} — ${rb} (código ${r.code})`);
           } else {
-            push(`[rollback] [${s.id}] ${s.title} — restaurar el respaldo completo (sin comando automático).`);
+            needsRestore = true;
+            push(`[rollback] [${s.id}] ${s.title} — sin comando de vuelta atrás; se restaura el respaldo completo.`);
           }
         }
-        opts.audit?.append('rollback', plan.serverId, `Rollback automático del plan ${plan.id}: ${executed.length} paso(s) revertidos.`, plan.id);
+        // Rollback de último recurso: restaurar el respaldo verificado
+        // (archivos + base de datos). Si no hay respaldo verificado, solo
+        // queda la restauración manual: se indica y se audita.
+        if (needsRestore) {
+          if (backupFile) {
+            const restored = await restoreBackupViaSsh(conn, target.wpPath, backupFile);
+            push(`[rollback] restaurar el respaldo completo: ${backupFile} (${restored ? 'restaurado' : 'FALLO al restaurar'})`);
+            opts.audit?.append(
+              'rollback',
+              plan.serverId,
+              `Rollback automático del plan ${plan.id}: ${executed.length} paso(s) revertidos; restauración del respaldo ${backupFile}: ${restored ? 'OK' : 'FALLO'}.`,
+              plan.id,
+            );
+          } else {
+            push('[rollback] restaurar el respaldo completo: no hay respaldo verificado en esta ejecución; restauración manual necesaria.');
+            opts.audit?.append('rollback', plan.serverId, `Rollback automático del plan ${plan.id}: ${executed.length} paso(s) revertidos; sin respaldo verificado para restaurar.`, plan.id);
+          }
+        } else {
+          opts.audit?.append('rollback', plan.serverId, `Rollback automático del plan ${plan.id}: ${executed.length} paso(s) revertidos.`, plan.id);
+        }
         return { log, failed: true, aborted: false, reason: `chequeo de salud falló en ${plan.siteUrl}: no responde HTTP 200; rollbacks ejecutados` };
       }
       push(`[salud OK] ${plan.siteUrl} responde HTTP 200.`);

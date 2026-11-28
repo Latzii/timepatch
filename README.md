@@ -7,16 +7,17 @@ se ejecuta sin que el cliente lo apruebe**. Respaldo primero, dry-run
 siempre disponible y auditoría de todo.
 
 > Marca decidida por el fundador (2026-11-20): **Timepatch**. Dominio:
-> **timepatch.dev** — pendiente de registro por Isaac (gratis 1 año con
-> el GitHub Student Developer Pack, oferta de Name.com; Isaac ya está en
-> el programa como estudiante verificado). **timepatch.com NO es
-> nuestro**: está registrado y estacionado (página de venta). Respaldos
-> si timepatch.dev no estuviera disponible al reclamarlo: timepatch.me
-> (Namecheap, también gratis 1 año con el pack) y timepatch.tech. La
-> renovación después del año gratis es pagada. El correo de empresa para
-> el programa Claude for Startups debe coincidir con el dominio
-> (p. ej. `hola@timepatch.dev`). Historial de la búsqueda de marca en
-> [`docs/verificacion-fase1.md`](docs/verificacion-fase1.md).
+> **timepatch.dev** — registrado el 2026-11-20 en Name.com (pedido
+> n.º 29382635, gratis 1 año con el GitHub Student Developer Pack;
+> expira 2027-11-20) y con la landing en vivo en
+> https://timepatch.dev (GitHub Pages, certificado TLS válido).
+> **timepatch.com NO es nuestro**: está registrado y estacionado (página
+> de venta). Respaldos si timepatch.dev no estuviera disponible al
+> reclamarlo: timepatch.me (Namecheap, también gratis 1 año con el pack)
+> y timepatch.tech. La renovación después del año gratis es pagada. El
+> correo de empresa para el programa Claude for Startups debe coincidir
+> con el dominio (p. ej. `hola@timepatch.dev`). Historial de la búsqueda
+> de marca en [`docs/verificacion-fase1.md`](docs/verificacion-fase1.md).
 
 ## Modelo de costos — léelo primero
 
@@ -88,16 +89,22 @@ timepatch/
 │   ├── plan.ts             # Del diagnóstico al plan (respaldo siempre primero)
 │   ├── approval.ts         # PlanStore + puerta de aprobación + ejecutor
 │   ├── policy.ts           # Allowlist/denylist, anti-inyección, límites y cortacircuito (R3/R4/R14/R15)
+│   ├── ssh-hardening.ts    # Mínimo privilegio SSH: validación del destino, no-root, llave 600/400, forced command (R11)
 │   └── audit.ts            # Auditoría append-only (JSONL)
-├── test/                   # Pruebas con el test runner de Node (53 tests)
+├── scripts/
+│   └── timepatch-ssh-guard.sh  # Forced command del servidor (R11): valida cada comando contra la allowlist
+├── test/                   # Pruebas con el test runner de Node (73 tests)
 │   ├── approval.test.ts    # Flujo de aprobación y auditoría
 │   ├── collectors.test.ts  # Colectores demo y parsers SSH
 │   ├── diagnose.test.ts    # Diagnóstico, planes y proveedores
-│   └── security.test.ts    # R3/R4/R7/R8/R9/R10/R14/R15/R17 (incl. tests negativos)
+│   ├── security.test.ts    # R3/R4/R7/R8/R9/R10/R14/R15/R17 (incl. tests negativos)
+│   ├── ssh-hardening.test.ts  # R11: validación, llave, authorized_keys, comportamiento real del guard
+│   └── ssh-e2e.test.ts     # Ejecución y recolección reales contra un servidor SSH falso local (R8/R9)
 ├── landing/index.html      # Landing estática, sin dependencias externas
 └── docs/
     ├── investigacion.md    # Investigación de mercado (otro agente)
     ├── pitch-claude-startups.md
+    ├── ssh-minimo-privilegio.md  # Mínimo privilegio SSH (R11): usuario dedicado, forced command, verificación
     └── verificacion-fase1.md   # Evidencia real de build, tests y humo de Gemini
 ```
 
@@ -165,7 +172,7 @@ y Ctrl+C pide una parada limpia entre pasos (R17).
 npm test        # build + node --test dist/test/*.test.js
 ```
 
-53 pruebas que cubren: colectores en demo, parsers de salida SSH,
+73 pruebas que cubren: colectores en demo, parsers de salida SSH,
 diagnóstico por reglas, generación de planes, flujo de aprobación (nada se
 ejecuta sin aprobar, el dry-run no escribe nada), auditoría append-only,
 proveedores (Claude desactivado por defecto, caída segura a reglas) y las
@@ -173,7 +180,11 @@ brechas de seguridad de fase 2 — allowlist/denylist de comandos (R3/R4),
 dry-run obligatorio (R7), respaldo verificado (R8), salud post-cambio con
 rollback (R9), detección de staging (R10), anti-inyección (R14), límites y
 cortacircuito (R15) y progreso en vivo con parada limpia (R17) — en
-`test/security.test.ts`, incluidos tests negativos.
+`test/security.test.ts`, incluidos tests negativos; mínimo privilegio SSH
+(R11: validación del destino, no-root, llave 600/400, forced command y
+comportamiento real del guard) en `test/ssh-hardening.test.ts`; y
+recolección y ejecución reales contra un servidor SSH falso local en
+`test/ssh-e2e.test.ts` (R8 y R9 por el transporte SSH real).
 Resultado real en [`docs/verificacion-fase1.md`](docs/verificacion-fase1.md)
 y estado de cada requisito en [`docs/seguridad-r1-r17.md`](docs/seguridad-r1-r17.md).
 
@@ -185,7 +196,7 @@ el SSL. Nada escribe en el servidor durante el chequeo.
 
 ```bash
 export TIMEPATCH_SSH_HOST=203.0.113.10
-export TIMEPATCH_SSH_USER=deploy
+export TIMEPATCH_SSH_USER=timepatch   # usuario dedicado, nunca root (R11)
 export TIMEPATCH_SSH_KEY=~/.ssh/timepatch_ed25519   # llave privada, nunca en el repo
 export TIMEPATCH_WP_PATH=/var/www/mi-negocio.mx
 export TIMEPATCH_DOMAIN=mi-negocio.mx
@@ -200,9 +211,38 @@ Requisitos en el servidor: acceso SSH por llave, `php` y `openssl`.
 WP-CLI (`wp`) es opcional: sin él, WordPress/plugins/temas se marcan como
 "no detectado" en lugar de fallar el chequeo.
 
-La ejecución real por SSH (`executeViaSsh` en `src/approval.ts`) existe y
-corre detrás de la misma puerta de aprobación; en el CLI de fase 1 la
-ejecución es simulada en demo.
+La ejecución real por SSH corre detrás de la misma puerta de aprobación
++ dry-run obligatorio que la simulada. Por defecto `execute` es simulado;
+con `--ssh` ejecuta de verdad contra el servidor de las variables de
+entorno. Un plan solo se ejecuta contra el servidor del que salió
+(`plan.serverId` debe ser `TIMEPATCH_SSH_HOST`): un plan del demo nunca
+se ejecuta en un servidor real. Flujo completo:
+
+```bash
+node dist/src/cli.js check --ssh        # solo lectura
+node dist/src/cli.js diagnose --ssh
+node dist/src/cli.js plan --ssh         # genera el plan para ese servidor
+node dist/src/cli.js approve <plan-id> --dry-run
+node dist/src/cli.js execute <plan-id> --ssh
+```
+
+## Mínimo privilegio SSH (R11)
+
+El usuario SSH debe ser **dedicado y nunca root**: Timepatch rechaza
+conectar como root, valida el destino antes de conectar (host, dominio,
+rutas absolutas sin metacaracteres) y exige la llave privada con permisos
+600/400. En el servidor, la llave va con **forced command**
+(`scripts/timepatch-ssh-guard.sh`): la llave solo puede ejecutar los
+comandos de la allowlist, sin shell interactiva ni reenvío de puertos.
+Genera la línea de `authorized_keys` y los pasos de instalación con:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/timepatch_ed25519 -C "timepatch@cliente"
+chmod 600 ~/.ssh/timepatch_ed25519
+node dist/src/cli.js ssh-setup --pubkey ~/.ssh/timepatch_ed25519.pub
+```
+
+Detalle completo en [`docs/ssh-minimo-privilegio.md`](docs/ssh-minimo-privilegio.md).
 
 ## Cómo activar la IA
 
@@ -241,48 +281,64 @@ compartidas. `.env` está en `.gitignore`.
 
 ## Cómo subirlo a GitHub (para Isaac)
 
-El repo es local; no se ha subido nada y no hay cuenta conectada. Cuando
-tengas tu cuenta de GitHub:
-
-```bash
-# 1. Crea un repositorio vacío en github.com (sin README, sin .gitignore)
-# 2. Conecta el remoto y sube:
-git remote add origin https://github.com/<tu-usuario>/timepatch.git
-git branch -M main
-git push -u origin main
-```
-
-Antes de subir, verifica que no haya llaves: `git status` no debe mostrar
-`data/`, `.env` ni archivos `.pem`/`.key` (todos están en `.gitignore`).
+El repo está en vivo en https://github.com/Latzii/timepatch (rama
+`master`) y la landing en https://timepatch.dev (rama `gh-pages`). Se
+publica con el script de replay de historial
+(`~/workspace/custom-connectors/custom.github/bin/replay-history.py`),
+que conserva los SHA locales. Antes de subir, verifica que no haya
+llaves: `git status` no debe mostrar `data/`, `.env` ni archivos
+`.pem`/`.key` (todos están en `.gitignore`).
 
 ## Estado de fase 1
 
-- ✅ Repo git local, CLI, colectores, diagnóstico (3 proveedores),
+- Repo git local, CLI, colectores, diagnóstico (3 proveedores),
   aprobación + dry-run + auditoría, 24 tests en verde, landing, pitch.
 
 ## Estado de fase 2 (rebrand + seguridad, 2026-11-20)
 
-- ✅ Rebrand completo Vigía → **Timepatch** (código, CLI, docs, landing,
-  variables `TIMEPATCH_*`). Dominio: **timepatch.dev**, pendiente de
-  registro por Isaac (gratis 1 año con el GitHub Student Developer Pack,
-  Name.com); timepatch.com NO es nuestro (registrado y estacionado).
-  Respaldos: timepatch.me y timepatch.tech. El correo de empresa para el
-  programa Claude for Startups debe coincidir con el dominio.
-- ✅ Seguridad R3/R4/R7/R8/R9/R10/R14/R15/R17 cerrada (ver
+- Rebrand completo Vigía → **Timepatch** (código, CLI, docs, landing,
+  variables `TIMEPATCH_*`). Dominio: **timepatch.dev**, registrado el
+  2026-11-20 por Isaac (gratis 1 año con el GitHub Student Developer
+  Pack, Name.com; expira 2027-11-20) y con la landing en vivo en
+  https://timepatch.dev; timepatch.com NO es nuestro (registrado y
+  estacionado). Respaldos: timepatch.me y timepatch.tech. El correo de
+  empresa para el programa Claude for Startups debe coincidir con el
+  dominio.
+- Seguridad R3/R4/R7/R8/R9/R10/R14/R15/R17 cerrada (ver
   [`docs/seguridad-r1-r17.md`](docs/seguridad-r1-r17.md)): `src/policy.ts`
   con allowlist/denylist, dry-run obligatorio antes de aprobar, respaldo
   verificado, salud post-cambio con rollback automático, detección de
   staging, hook anti-inyección, límites y cortacircuito, progreso en vivo
   y parada limpia. 53 tests en verde (24 de fase 1 + 29 nuevos).
-- 🔧 Stub / pendiente: ejecución real por SSH desde el CLI (la función
-  existe, el CLI ejecuta simulado en demo); `latestCoreVersion`
-  en servidores reales se resuelve como `null` hasta conectar con
-  wordpress.org; la landing usa `mailto:hola@timepatch.dev` como CTA
-  provisional (dominio pendiente de registro por Isaac, ver arriba).
-- ⏳ Falta de Isaac: registrar timepatch.dev y confirmarlo, cuenta de
-  GitHub, correo de empresa con el dominio (hola@timepatch.dev),
-  constituir la empresa, llave de Claude (canal seguro, solo cuando
-  existan créditos del programa).
+- Stub / pendiente: `latestCoreVersion` en servidores reales se
+  resuelve como `null` hasta conectar con wordpress.org; la landing usa
+  `mailto:hola@timepatch.dev` como CTA hasta tener un formulario.
+- Falta de Isaac: cuenta de GitHub (resuelto: Latzii/timepatch),
+  correo de empresa con el dominio (hola@timepatch.dev), constituir la
+  empresa, llave de Claude (canal seguro, solo cuando existan créditos
+  del programa).
+
+## Estado de fase 3 (ejecución SSH real + R11, 2026-11-28)
+
+- R11 cerrado: mínimo privilegio SSH — usuario dedicado sin root,
+  validación del destino antes de conectar, llave privada 600/400,
+  forced command en el servidor (`scripts/timepatch-ssh-guard.sh`, con
+  la misma allowlist que el cliente) y `timepatch ssh-setup` para
+  generar la línea de `authorized_keys`. Detalle en
+  [`docs/ssh-minimo-privilegio.md`](docs/ssh-minimo-privilegio.md).
+- Ejecución real por SSH desde el CLI: `execute <plan-id> --ssh`
+  (por defecto sigue siendo simulada). Exige plan aprobado del mismo
+  servidor, respaldo verificado por el camino real (R8) y, si la salud
+  post-cambio falla, restauración real del respaldo
+  (`tar -xzf` + `wp db import`) como rollback (R9).
+- 73 tests en verde (53 de fase 2 + 20 nuevos): endurecimiento SSH y
+  ejecución/recolección reales contra un servidor SSH falso local
+  (`test/fake-ssh-server.ts`).
+- Pendiente de un VPS real: correr la verificación del respaldo, el
+  chequeo de salud y el rollback contra un servidor de verdad (el camino
+  real está probado contra el servidor falso local, no contra un VPS).
+  También falta de Isaac: VPS de prueba, correo hola@timepatch.dev,
+  constituir la empresa.
 
 ## Licencia
 
