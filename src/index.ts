@@ -11,3 +11,4 @@ export { buildPlan } from './plan';
 export { AuditLog } from './audit';
 export { PlanStore, approvePlan, executePlan, executeViaSsh, checkSiteHealth, stopController, StopController, executionBreaker, resetExecutionBreaker, withTimeout } from './approval';
 export { validateCommand, validatePlan, scanForInjection, CircuitBreaker, MAX_STEPS, STEP_TIMEOUT_MS, MAX_CONSECUTIVE_FAILURES } from './policy';
+export { shellQuote, quoteIfNeeded, validateSshTarget, validateSshTargetOrThrow, readPrivateKey, buildAuthorizedKeysLine, SSH_GUARD_DEFAULT_PATH } from './ssh-hardening';
