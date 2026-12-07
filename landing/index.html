@@ -136,6 +136,18 @@
   .terminal-body .ok{color:#86EFAC}
   .terminal-body .dim{color:#64748B}
   .demo-note{text-align:center;color:var(--muted);font-size:.88rem;margin-top:16px}
+  /* Revisión real */
+  .real-tag{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:800;letter-spacing:.06em;color:#4ADE80;background:var(--green-soft);border:1px solid rgba(34,197,94,.3);border-radius:999px;padding:4px 10px;white-space:nowrap}
+  .real-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .check-rows{margin-top:14px}
+  .check-row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--border);font-size:.92rem}
+  .check-row:last-child{border-bottom:0}
+  .check-row span{color:var(--muted);flex:none}
+  .check-row b{font-weight:600;text-align:right}
+  .check-row b small{display:block;font-weight:400;color:var(--muted);font-size:.82rem}
+  .check-site{font-family:ui-monospace,Menlo,monospace;font-size:.92rem}
+  .check-foot{margin-top:18px;color:var(--muted);font-size:.88rem;max-width:760px}
+  .check-foot code{font-family:ui-monospace,Menlo,monospace;font-size:.84rem;color:#A5F3FC;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:6px;padding:1px 6px}
   /* Pricing */
   .price-card{display:flex;flex-direction:column}
   .price-card .plan{font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -196,6 +208,7 @@
     </a>
     <nav class="nav-links" aria-label="Secciones">
       <a href="#vigila">Qué vigila</a>
+      <a href="#revision-real">Revisión real</a>
       <a href="#como-funciona">Cómo funciona</a>
       <a href="#precios">Precios</a>
       <a href="#faq">Preguntas</a>
@@ -388,6 +401,88 @@
     </div>
   </section>
 
+  <section class="section" id="revision-real" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Revisión real</p>
+        <h2>Esto es lo que Timepatch ya revisa de verdad</h2>
+        <p class="lead">El 7 de diciembre de 2026 corrimos <code style="font-family:ui-monospace,Menlo,monospace;font-size:.9em;color:#A5F3FC">timepatch check</code> contra tres webs públicas. Esto es lo que devolvió, sin editar: lo que está bien y lo que falta.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <h3 class="check-site">timepatch.dev</h3>
+            <span class="real-tag">Revisión real</span>
+          </div>
+          <p style="margin-top:4px">Nuestra propia web · 7 dic 2026, 20:51 UTC</p>
+          <div class="check-rows">
+            <div class="check-row"><span>Disponibilidad</span><b>200 en 502 ms</b></div>
+            <div class="check-row"><span>Certificado SSL</span><b>Válido · 80 días<small>vence 26 feb 2027 · Let's Encrypt</small></b></div>
+            <div class="check-row"><span>WordPress</span><b>No detectado<small>no es un sitio WordPress</small></b></div>
+            <div class="check-row"><span>Cabeceras de seguridad</span><b>0 de 5 presentes</b></div>
+          </div>
+          <p><span class="pill warn">1 advertencia</span></p>
+          <p>Faltan las 5 cabeceras básicas de seguridad. Es un hallazgo real de nuestra propia web, y es lo primero que vamos a corregir.</p>
+        </div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <h3 class="check-site">wordpress.org</h3>
+            <span class="real-tag">Revisión real</span>
+          </div>
+          <p style="margin-top:4px">La casa de WordPress · 7 dic 2026, 20:51 UTC</p>
+          <div class="check-rows">
+            <div class="check-row"><span>Disponibilidad</span><b>200 en 513 ms</b></div>
+            <div class="check-row"><span>Certificado SSL</span><b>No verificado aquí<small>la red de revisión intercepta TLS; no mostramos un vencimiento que no sea el del sitio</small></b></div>
+            <div class="check-row"><span>WordPress</span><b>Detectado · versión 7.3</b></div>
+            <div class="check-row"><span>Cabeceras de seguridad</span><b>2 de 5 presentes<small>faltan CSP, X-Content-Type-Options, Referrer-Policy</small></b></div>
+          </div>
+          <p><span class="pill warn">1 advertencia</span></p>
+          <p>Hasta la web oficial de WordPress deja fuera tres cabeceras básicas. Si ellos lo dejan pasar, imagina un negocio pequeño sin nadie mirando.</p>
+        </div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <h3 class="check-site">wordpress.com</h3>
+            <span class="real-tag">Revisión real</span>
+          </div>
+          <p style="margin-top:4px">Alojamiento de WordPress · 7 dic 2026, 20:53 UTC</p>
+          <div class="check-rows">
+            <div class="check-row"><span>Disponibilidad</span><b>200 en 427 ms</b></div>
+            <div class="check-row"><span>Certificado SSL</span><b>Válido · 55 días<small>vence 1 feb 2027 · Let's Encrypt</small></b></div>
+            <div class="check-row"><span>WordPress</span><b>Detectado<small>versión no visible públicamente</small></b></div>
+            <div class="check-row"><span>Cabeceras de seguridad</span><b>3 de 5 presentes<small>faltan CSP y Referrer-Policy</small></b></div>
+          </div>
+          <p><span class="pill warn">1 advertencia</span></p>
+          <p>El certificado está bien, pero faltan dos cabeceras. El primer intento de leer el certificado agotó el tiempo por lentitud de la red; el segundo, con éxito.</p>
+        </div>
+      </div>
+      <p class="check-foot">Cómo se hizo: <code>timepatch check &lt;url&gt;</code> desde la línea de comandos, sin acceso al servidor de ninguno de estos sitios y sin tocar nada en ellos. La revisión externa no ve disco, PHP, plugins instalados ni respaldos: eso exige la revisión profunda por SSH. Lo que no pudimos medir, no lo inventamos: en wordpress.org el certificado no se pudo leer como el del origen, así que su vencimiento no aparece arriba.</p>
+      <div style="text-align:center;margin-top:32px">
+        <a class="btn btn-primary" href="mailto:hola@timepatch.dev?subject=Quiero%20mi%20revisi%C3%B3n%20gratis%20de%20mi%20web&amp;body=Mi%20web%20es%3A%20">Revisar mi web gratis <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="revision-gratis" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head center">
+        <p class="kicker">Revisión gratis</p>
+        <h2>Revisa gratis la salud de tu web</h2>
+        <p class="lead">Sin accesos, sin tarjeta, sin compromiso. Nos pasas la URL pública de tu web y te devolvemos el informe en español claro.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><h3>Nos escribes con tu URL</h3><p>Un correo a hola@timepatch.dev con la dirección de tu web. Nada más.</p></div>
+        <div class="step"><h3>Corremos el chequeo externo</h3><p>Disponibilidad, certificado SSL, WordPress y cabeceras de seguridad, desde fuera y sin tocar nada.</p></div>
+        <div class="step"><h3>Te devolvemos el informe</h3><p>Qué está bien, qué hay que arreglar y en qué orden, explicado en español claro.</p></div>
+        <div class="step"><h3>Tú decides si seguimos</h3><p>Si quieres la revisión profunda (disco, PHP, plugins, respaldos), la hacemos por SSH con tu permiso. Si no, te quedas el informe gratis.</p></div>
+        <div class="step"><h3>Sin sorpresas después</h3><p>La revisión gratis no te compromete a nada ni te pide la tarjeta. El precio, si sigues, se confirma contigo antes de cobrar nada.</p></div>
+      </div>
+      <div style="text-align:center;margin-top:36px">
+        <a class="btn btn-primary" href="mailto:hola@timepatch.dev?subject=Quiero%20mi%20revisi%C3%B3n%20gratis%20de%20mi%20web&amp;body=Mi%20web%20es%3A%20">Pedir mi revisión gratis <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        <p class="demo-note">Respuesta en español claro. Solo necesitamos la URL pública de tu web.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="section" style="padding-top:0">
     <div class="wrap">
       <div class="section-head">
@@ -513,6 +608,10 @@
         <details>
           <summary>¿Qué datos ven ustedes de mi negocio? <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
           <p>Solo el estado técnico del servidor y del sitio: disco, versiones, certificado, respaldos y disponibilidad. No leemos el contenido de tus clientes ni tus ventas.</p>
+        </details>
+        <details>
+          <summary>¿La revisión gratis necesita acceso a mi servidor? <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>No. La revisión gratis es externa: solo necesitamos la URL pública de tu web. Revisamos disponibilidad, certificado SSL, WordPress y cabeceras de seguridad desde fuera, sin tocar nada. El acceso SSH solo se pide después, y solo si quieres la revisión profunda.</p>
         </details>
       </div>
     </div>
