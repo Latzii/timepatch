@@ -8,6 +8,9 @@ data/
 .env.*
 *.pem
 *.key
+# Excepción: certificado autofirmado de PRUEBA (CN=localhost, solo para
+# los tests de la sonda TLS en test/fixtures/). No es una llave real.
+!test/fixtures/*.pem
 
 # Sistema
 .DS_Store

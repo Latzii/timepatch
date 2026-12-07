@@ -2,6 +2,7 @@
 /**
  * CLI de Timepatch.
  *
+ *   timepatch check <url> [--json]                Chequeo externo de una web pública (sin SSH ni VPS)
  *   timepatch check    --demo [--server sano|problemas]   Recolecta el estado (solo lectura)
  *   timepatch diagnose --demo [--provider rules|gemini|claude]  Diagnostica
  *   timepatch plan     --demo [--server sano|problemas]   Genera un plan (propuesta, no ejecuta)
@@ -24,18 +25,20 @@
  */
 import { collectDemo, DEMO_SERVERS, type DemoServerId } from './collectors/demo';
 import { collectViaSsh } from './collectors/ssh';
-import { diagnose, providerStatus } from './diagnose';
+import { collectExternal } from './collectors/external';
+import { diagnose, diagnoseExternal, providerStatus } from './diagnose';
 import { buildPlan } from './plan';
 import { approvePlan, executePlan, PlanStore, stopController } from './approval';
 import { AuditLog, defaultDataDir } from './audit';
 import { SSH_GUARD_DEFAULT_PATH, buildAuthorizedKeysLine } from './ssh-hardening';
 import { readFileSync } from 'node:fs';
-import type { ProviderName, ServerReport, SshTarget } from './types';
+import type { ExternalReport, ProviderName, ServerReport, SshTarget } from './types';
 
 function usage(): void {
   console.log(`Timepatch ${require('../../package.json').version} — el agente que cuida tu servidor y tu web.
 
 Uso:
+  timepatch check <url> [--json]             Chequeo externo de una web pública (sin SSH ni VPS)
   timepatch check    --demo [--server sano|problemas]
   timepatch diagnose --demo [--server sano|problemas] [--provider rules|gemini|claude]
   timepatch plan     --demo [--server sano|problemas] [--provider rules|gemini|claude]
@@ -45,6 +48,12 @@ Uso:
   timepatch audit [--limit N]
   timepatch plans
   timepatch status
+
+Chequeo externo: mide disponibilidad HTTP, certificado SSL, WordPress
+(meta generator / readme.html) y cabeceras de seguridad de cualquier web
+pública, y diagnostica con reglas. No necesita servidor ni acceso SSH.
+Lo que NO ve sin SSH: disco, PHP, plugins instalados ni respaldos.
+Ver docs/fase4-checks-externos.md.
 
 Ejecución: por defecto es SIMULADA (demo). Con --ssh ejecuta de verdad por
 SSH contra TIMEPATCH_SSH_HOST; exige un plan generado con un chequeo --ssh
@@ -112,6 +121,26 @@ async function getReport(args: string[]): Promise<ServerReport> {
   throw new Error('Indica --demo (datos simulados) o --ssh (servidor real).');
 }
 
+function printExternalReport(r: ExternalReport): void {
+  console.log(`\nChequeo externo: ${r.url} — ${r.collectedAt} [fuente: ${r.source}]`);
+  if (r.http.ok) {
+    console.log(`  HTTP: ${r.http.status} en ${r.http.latencyMs} ms${r.http.finalUrl && r.http.finalUrl !== r.url ? ` (redirige a ${r.http.finalUrl})` : ''}`);
+  } else {
+    console.log(`  HTTP: SIN RESPUESTA (${r.http.error ?? 'error desconocido'})`);
+  }
+  if (r.ssl.present) {
+    console.log(`  SSL: ${r.ssl.valid ? 'válido' : 'NO VÁLIDO'} — vence en ${r.ssl.daysLeft ?? '?'} días (${r.ssl.expiresAt ?? 'sin fecha'}), emisor: ${r.ssl.issuer ?? 'desconocido'}`);
+  } else {
+    console.log(`  SSL: no presente (${r.ssl.error ?? 'sin certificado'})`);
+  }
+  if (r.wordpress.detected) {
+    console.log(`  WordPress: detectado${r.wordpress.version ? ` (versión ${r.wordpress.version})` : ' (versión no visible)'}${r.wordpress.latestVersion ? ` — última pública: ${r.wordpress.latestVersion}` : ''} [señales: ${r.wordpress.signals.join(', ')}]`);
+  } else {
+    console.log('  WordPress: no detectado');
+  }
+  console.log(`  Cabeceras de seguridad: ${r.headers.present.length > 0 ? `presentes: ${r.headers.present.join(', ')}` : 'ninguna presente'}${r.headers.missing.length > 0 ? ` — faltan: ${r.headers.missing.join(', ')}` : ''}`);
+}
+
 function printReport(r: ServerReport): void {
   console.log(`\nServidor: ${r.serverId} (${r.host}) — ${r.collectedAt} [fuente: ${r.source}]`);
   console.log(`  Disco: ${r.disk.usedPct}% usado (${r.disk.freeGb} GB libres de ${r.disk.totalGb} GB)`);
@@ -152,6 +181,28 @@ async function main(): Promise<void> {
   try {
     switch (cmd) {
       case 'check': {
+        // Fase 4: `timepatch check <url>` — chequeo externo de una web
+        // pública, sin SSH ni VPS. El informe incluye el diagnóstico por
+        // reglas (solo propone; nada se ejecuta).
+        const urlArg = args[1] && !args[1].startsWith('-') ? args[1] : undefined;
+        if (urlArg) {
+          const report = await collectExternal(urlArg);
+          const diag = diagnoseExternal(report);
+          audit.append('check', report.host, `Chequeo externo de ${report.url}: HTTP ${report.http.status ?? 'sin respuesta'}, SSL ${report.ssl.daysLeft ?? '?'} días, WordPress ${report.wordpress.detected ? `detectado ${report.wordpress.version ?? ''}` : 'no detectado'}, ${diag.findings.length} hallazgo(s).`);
+          if (hasFlag(args, '--json')) {
+            console.log(JSON.stringify({ report, diagnosis: diag }, null, 2));
+          } else {
+            printExternalReport(report);
+            console.log(`\nDiagnóstico — proveedor: rules (solo reglas, sin IA)`);
+            console.log(`Resumen: ${diag.summary}`);
+            if (diag.findings.length === 0) console.log('Sin hallazgos.');
+            for (const f of diag.findings) {
+              console.log(`  [${f.severity.toUpperCase()}] ${f.title}\n      ${f.detail}\n      Evidencia: ${f.evidence}`);
+            }
+            console.log('\nEsto es un diagnóstico, no una acción: nada se cambió en el sitio.');
+          }
+          break;
+        }
         const report = await getReport(args);
         audit.append('check', report.serverId, `Chequeo de solo lectura (${report.source}). Disco ${report.disk.usedPct}%, SSL ${report.ssl.daysLeft} días, respaldo ${report.backup.ageHours} h.`);
         printReport(report);

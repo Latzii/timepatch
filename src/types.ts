@@ -67,11 +67,68 @@ export type Severity = 'critical' | 'warning' | 'info';
 export interface Finding {
   id: string;
   severity: Severity;
-  category: 'disk' | 'wordpress' | 'plugins' | 'themes' | 'php' | 'ssl' | 'backup' | 'load' | 'uptime';
+  category: 'disk' | 'wordpress' | 'plugins' | 'themes' | 'php' | 'ssl' | 'backup' | 'load' | 'uptime' | 'http' | 'headers';
   title: string;
   detail: string;
   /** Dato concreto que respalda el hallazgo. */
   evidence: string;
+}
+
+/**
+ * Resultado del chequeo externo (fase 4): una web pública vigilada por
+ * HTTP, sin SSH ni VPS. Todo aquí sale de peticiones públicas: la
+ * página principal, readme.html, api.wordpress.org y el certificado TLS.
+ * Lo que NO se puede saber sin SSH queda fuera (disco, plugins
+ * instalados, respaldos, PHP): ver docs/fase4-checks-externos.md.
+ */
+export interface ExternalReport {
+  /** URL tal como se pidió (normalizada con esquema). */
+  url: string;
+  host: string;
+  /** ISO 8601, momento de la recolección. */
+  collectedAt: string;
+  /** 'external' — de dónde salieron los datos. */
+  source: 'external';
+  http: {
+    /** true si hubo respuesta HTTP (cualquier status). */
+    ok: boolean;
+    /** Status HTTP (null si no hubo respuesta). */
+    status: number | null;
+    /** Milisegundos hasta recibir los encabezados de la respuesta. */
+    latencyMs: number;
+    /** URL final tras redirecciones (null si no hubo respuesta). */
+    finalUrl: string | null;
+    /** Mensaje de error si no hubo respuesta (null si la hubo). */
+    error: string | null;
+  };
+  ssl: {
+    /** true si el sitio usa HTTPS y se pudo leer un certificado. */
+    present: boolean;
+    /** true si el certificado es válido ahora mismo. */
+    valid: boolean;
+    /** Emisor del certificado (null si no se leyó). */
+    issuer: string | null;
+    expiresAt: string | null;
+    /** Días que faltan para que expire (null si no se pudo leer). */
+    daysLeft: number | null;
+    /** Mensaje de error si no se pudo leer el certificado. */
+    error: string | null;
+  };
+  wordpress: {
+    detected: boolean;
+    /** Versión detectada (meta generator o readme.html; null si no visible). */
+    version: string | null;
+    /** Última versión pública según api.wordpress.org (null si no se pudo consultar). */
+    latestVersion: string | null;
+    /** Señales que respaldan la detección (generator, wp-content, readme...). */
+    signals: string[];
+  };
+  headers: {
+    /** Cabeceras de seguridad básicas presentes en la respuesta. */
+    present: string[];
+    /** Cabeceras de seguridad básicas ausentes. */
+    missing: string[];
+  };
 }
 
 export type ProviderName = 'rules' | 'gemini' | 'claude';

@@ -125,6 +125,10 @@ npm run build
 ## Cómo correr el demo
 
 ```bash
+# Chequeo externo de una web pública real (sin SSH ni VPS) — fase 4
+node dist/src/cli.js check https://timepatch.dev
+node dist/src/cli.js check https://tu-negocio.mx --json
+
 # Estado del servidor con problemas (disco 92%, SSL a 9 días, plugin viejo)
 npm run check -- --demo --server problemas
 # o directo:

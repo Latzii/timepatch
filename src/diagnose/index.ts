@@ -19,6 +19,7 @@ import { diagnoseByRules } from './rules';
 import { scanForInjection } from '../policy';
 
 export { diagnoseByRules } from './rules';
+export { diagnoseExternal } from './external';
 export { ClaudeProvider } from './claude';
 export { GeminiProvider, parseGeminiJson } from './gemini';
 
