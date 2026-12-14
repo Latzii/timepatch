@@ -1,0 +1,5 @@
+Contact: mailto:soporte@timepatch.dev
+Expires: 2027-12-13T00:00:00.000Z
+Preferred-Languages: es, en
+Canonical: https://timepatch.dev/.well-known/security.txt
+Policy: https://timepatch.dev/seguridad.html
