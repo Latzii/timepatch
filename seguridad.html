@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seguridad — Timepatch</title>
+<meta name="description" content="Cómo trabaja Timepatch sin poner en riesgo tu servidor: solo lectura, llave SSH revocable, sin contraseñas guardadas, respaldo primero, auditoría completa y modo de prueba.">
+<link rel="canonical" href="https://timepatch.dev/seguridad.html">
+<meta property="og:title" content="Seguridad — Timepatch">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://timepatch.dev/seguridad.html">
+<meta property="og:image" content="https://timepatch.dev/og-image.png">
+<meta property="og:locale" content="es_MX">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322C55E'/%3E%3Cpath d='M7 16h4l2-6 3 12 2-6h7' fill='none' stroke='%23052E16' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root{--bg:#0B1220;--surface:#0E1830;--border:rgba(148,163,184,.16);--text:#F1F5F9;--muted:#94A3B8;--accent:#22C55E}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+  .wrap{max-width:760px;margin:0 auto;padding:0 24px}
+  header{border-bottom:1px solid var(--border);padding:20px 0}
+  header a{color:var(--text);text-decoration:none;font-weight:800}
+  header a span{color:var(--accent)}
+  main{padding:56px 0 72px}
+  h1{font-size:2rem;letter-spacing:-.02em;margin-bottom:8px}
+  h2{font-size:1.2rem;margin:36px 0 10px}
+  p,li{color:var(--muted)}
+  ul{padding-left:22px;margin:8px 0}
+  a{color:var(--accent)}
+  .fecha{color:var(--muted);font-size:.92rem;margin-bottom:24px}
+  footer{border-top:1px solid var(--border);padding:28px 0 40px;color:var(--muted);font-size:.88rem}
+  footer a{color:var(--muted);margin-right:18px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="/">Timepatch<span>.</span></a></div></header>
+<main><div class="wrap">
+<h1>Seguridad</h1>
+<p class="fecha">Última actualización: 13 de diciembre de 2026</p>
+
+<p>Timepatch entra a servidores de negocios reales, así que la seguridad no es un adorno: es el diseño del servicio. Esto es lo que hacemos, sin exagerar.</p>
+
+<h2>Solo lectura por defecto</h2>
+<p>La revisión se conecta y solo lee: disco, versiones, certificado, respaldos y disponibilidad. No escribe ni cambia nada durante la revisión. La revisión gratuita ni siquiera entra a tu servidor: trabaja desde fuera con la URL pública de tu web.</p>
+
+<h2>Nada se ejecuta sin tu aprobación</h2>
+<p>Cuando hay algo que arreglar, recibes un plan con pasos, nivel de riesgo y cómo deshacerlo. Sin tu aprobación explícita, no se ejecuta. La responsabilidad de la decisión queda contigo, con la información clara en la mano.</p>
+
+<h2>Respaldo primero, vuelta atrás siempre</h2>
+<p>Ningún plan empieza sin un respaldo verificado. Después de cada cambio se verifica la salud del sitio y, si algo sale mal, se restaura.</p>
+
+<h2>Llave SSH revocable, sin contraseñas guardadas</h2>
+<p>El acceso es por llave SSH dedicada que tú autorizas y puedes revocar en cualquier momento, sin depender de nosotros. No guardamos contraseñas de tu servidor. Al terminar el servicio, la llave se retira.</p>
+
+<h2>Auditoría completa</h2>
+<p>Todo lo que se revisa, se propone, se aprueba y se ejecuta queda registrado. Puedes revisar la constancia cuando quieras: qué se hizo, cuándo y con qué resultado.</p>
+
+<h2>Modo de prueba</h2>
+<p>Antes de tocar producción, los planes pueden correrse en modo de prueba (dry-run): se simula el arreglo y se te muestra qué pasaría, sin aplicar ningún cambio.</p>
+
+<h2>Qué no vemos</h2>
+<p>Solo el estado técnico del servidor y del sitio. No leemos el contenido de tus clientes, tus ventas ni tus correos. El detalle está en nuestro <a href="/privacidad.html">aviso de privacidad</a>.</p>
+
+<h2>Reportar una vulnerabilidad</h2>
+<p>Si encuentras un problema de seguridad en Timepatch o en este sitio, escríbenos a <a href="mailto:soporte@timepatch.dev">soporte@timepatch.dev</a>. También publicamos nuestro contacto en <a href="/.well-known/security.txt">/.well-known/security.txt</a>. Respondemos de buena fe y sin represalias contra quien reporta de forma responsable.</p>
+
+<h2>Código abierto</h2>
+<p>El código de Timepatch es público en <a href="https://github.com/Latzii/timepatch">github.com/Latzii/timepatch</a>: puedes revisar cómo trabaja antes de darle acceso a tu servidor.</p>
+</div></main>
+<footer><div class="wrap">
+<a href="/">Inicio</a><a href="/privacidad.html">Privacidad</a><a href="/terminos.html">Términos</a><a href="/seguridad.html">Seguridad</a><a href="mailto:hola@timepatch.dev">hola@timepatch.dev</a>
+</div></footer>
+</body>
+</html>
