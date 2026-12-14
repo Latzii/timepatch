@@ -3,11 +3,88 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Timepatch — Tu web cuidada, sin sorpresas</title>
-<meta name="description" content="Timepatch vigila tu servidor y tu WordPress día y noche: disco, caídas, actualizaciones, PHP, certificado SSL y respaldos. Te propone el arreglo y nada se ejecuta sin tu aprobación.">
-<meta property="og:title" content="Timepatch — Tu web cuidada, sin sorpresas">
-<meta property="og:description" content="Vigila · Diagnostica · Propone · Tú apruebas. Para negocios pequeños con WordPress.">
+<title>Timepatch — Mantenimiento y vigilancia de tu WordPress y servidor VPS</title>
+<meta name="description" content="Primera revisión gratis, sin tarjeta. Timepatch vigila tu servidor VPS y tu WordPress día y noche: disco, caídas, actualizaciones, PHP, certificado SSL y respaldos. Te propone el arreglo y nada se ejecuta sin tu aprobación.">
+<link rel="canonical" href="https://timepatch.dev/">
+<meta property="og:title" content="Timepatch — Mantenimiento y vigilancia de tu WordPress y servidor VPS">
+<meta property="og:description" content="Vigila · Diagnostica · Propone · Tú apruebas. Para negocios pequeños con WordPress. Primera revisión gratis, sin tarjeta.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://timepatch.dev/">
+<meta property="og:image" content="https://timepatch.dev/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="Timepatch">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Timepatch — Mantenimiento y vigilancia de tu WordPress y servidor VPS">
+<meta name="twitter:description" content="Vigila tu servidor y tu WordPress juntos. Nada se ejecuta sin tu aprobación. Primera revisión gratis, sin tarjeta.">
+<meta name="twitter:image" content="https://timepatch.dev/og-image.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://timepatch.dev/#organizacion",
+      "name": "Timepatch",
+      "url": "https://timepatch.dev/",
+      "email": "hola@timepatch.dev",
+      "logo": "https://timepatch.dev/og-image.png",
+      "sameAs": ["https://github.com/Latzii/timepatch"]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Timepatch",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Linux",
+      "url": "https://timepatch.dev/",
+      "description": "Agente que vigila el servidor VPS y el WordPress de un negocio pequeño juntos: disco, caídas, actualizaciones, PHP, certificado SSL y respaldos. Diagnostica, propone el arreglo y nada se ejecuta sin aprobación del cliente.",
+      "inLanguage": "es-MX",
+      "author": { "@id": "https://timepatch.dev/#organizacion" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "¿Timepatch toca o cambia algo en mi servidor solo?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. La revisión es solo lectura. Cuando hay algo que arreglar, recibes un plan con pasos, riesgo y cómo deshacerlo, y nada se ejecuta hasta que tú lo apruebas." }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Qué pasa si un arreglo sale mal?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Ningún plan empieza sin un respaldo verificado. Si algo sale mal, se restaura. Además, después de cada cambio se verifica la salud del sitio y hay vuelta atrás automática." }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cómo se conecta a mi servidor?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Por llave SSH, que tú puedes revocar cuando quieras. No se guardan contraseñas. Te decimos paso a paso cómo conectar tu servidor de forma segura." }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Necesito tarjeta para la primera revisión?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. La primera revisión es gratis y sin compromiso. Te decimos qué encontramos y qué haríamos, sin tocar nada y sin pedirte la tarjeta." }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Mi web tiene que ser WordPress?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Timepatch cubre servidor y WordPress juntos. Si tu web es WordPress en un VPS o hosting con acceso SSH, es el caso ideal. Escríbenos y te decimos si tu caso encaja." }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Qué datos ven ustedes de mi negocio?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Solo el estado técnico del servidor y del sitio: disco, versiones, certificado, respaldos y disponibilidad. No leemos el contenido de tus clientes ni tus ventas." }
+        },
+        {
+          "@type": "Question",
+          "name": "¿La revisión gratis necesita acceso a mi servidor?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. La revisión gratis es externa: solo necesitamos la URL pública de tu web. Revisamos disponibilidad, certificado SSL, WordPress y cabeceras de seguridad desde fuera, sin tocar nada. El acceso SSH solo se pide después, y solo si quieres la revisión profunda." }
+        }
+      ]
+    }
+  ]
+}
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322C55E'/%3E%3Cpath d='M7 16h4l2-6 3 12 2-6h7' fill='none' stroke='%23052E16' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -637,6 +714,13 @@
   <div class="wrap foot-inner">
     <span><strong style="color:var(--text)">Timepatch</strong> — el agente que cuida servidores y webs de negocios pequeños.</span>
     <span class="foot-links">
+<!--
+  ENLACES DEL PIE para landing/index.html: dentro de <span class="foot-links">,
+  antes del enlace a GitHub, agregar estas tres líneas.
+-->
+      <a href="/privacidad.html">Privacidad</a>
+      <a href="/terminos.html">Términos</a>
+      <a href="/seguridad.html">Seguridad</a>
       <a href="https://github.com/Latzii/timepatch">GitHub</a>
       <a href="mailto:hola@timepatch.dev">hola@timepatch.dev</a>
       <a href="#top">Volver arriba</a>
