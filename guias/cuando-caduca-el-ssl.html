@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Cuándo caduca el certificado SSL de tu página? Cómo revisarlo en 1 minuto — Timepatch</title>
+<meta name="description" content="Revisa en un minuto cuándo caduca el certificado SSL de tu página web, qué pasa si vence y cómo evitar que tu sitio salga como «no seguro». Guía gratuita de Timepatch.">
+<link rel="canonical" href="https://timepatch.dev/guias/cuando-caduca-el-ssl.html">
+<meta property="og:title" content="¿Cuándo caduca el certificado SSL de tu página? Cómo revisarlo en 1 minuto">
+<meta property="og:description" content="Si el SSL vence, tu página sale como «no seguro» y espanta clientes. Así revisas la fecha en un minuto, sin herramientas.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://timepatch.dev/guias/cuando-caduca-el-ssl.html">
+<meta property="og:image" content="https://timepatch.dev/og-image.png">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="Timepatch">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322C55E'/%3E%3Cpath d='M7 16h4l2-6 3 12 2-6h7' fill='none' stroke='%23052E16' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "¿Cuándo caduca el certificado SSL de tu página? Cómo revisarlo en 1 minuto",
+  "description": "Revisa en un minuto cuándo caduca el certificado SSL de tu página web, qué pasa si vence y cómo evitar que tu sitio salga como no seguro.",
+  "inLanguage": "es-MX",
+  "datePublished": "2026-12-16",
+  "author": { "@type": "Organization", "name": "Timepatch", "url": "https://timepatch.dev/" },
+  "publisher": { "@type": "Organization", "name": "Timepatch", "url": "https://timepatch.dev/" },
+  "mainEntityOfPage": "https://timepatch.dev/guias/cuando-caduca-el-ssl.html"
+}
+</script>
+<style>
+  :root{--bg:#0B1220;--surface:#0E1830;--border:rgba(148,163,184,.16);--text:#F1F5F9;--muted:#94A3B8;--accent:#22C55E}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+  .wrap{max-width:760px;margin:0 auto;padding:0 24px}
+  header{border-bottom:1px solid var(--border);padding:20px 0}
+  header a{color:var(--text);text-decoration:none;font-weight:800}
+  header a span{color:var(--accent)}
+  main{padding:56px 0 72px}
+  h1{font-size:2rem;letter-spacing:-.02em;line-height:1.25;margin-bottom:8px}
+  h2{font-size:1.2rem;margin:36px 0 10px}
+  p,li{color:var(--muted)}
+  ol,ul{padding-left:22px;margin:8px 0}
+  a{color:var(--accent)}
+  .fecha{color:var(--muted);font-size:.92rem;margin-bottom:24px}
+  .aviso{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:16px 20px;margin:24px 0}
+  .cta{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;margin-top:40px}
+  .cta h2{margin-top:0}
+  .boton{display:inline-block;background:var(--accent);color:#052E16;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px;margin-top:14px}
+  footer{border-top:1px solid var(--border);padding:28px 0 40px;color:var(--muted);font-size:.88rem}
+  footer a{color:var(--muted);margin-right:18px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="/">Timepatch<span>.</span></a></div></header>
+<main><div class="wrap">
+<h1>¿Cuándo caduca el certificado SSL de tu página? Cómo revisarlo en 1 minuto</h1>
+<p class="fecha">Guía de Timepatch · 16 de diciembre de 2026</p>
+
+<p>El certificado SSL es lo que pone el candado en tu página y hace que la dirección empiece con <strong>https</strong>. Tiene fecha de vencimiento, como una licencia. Si vence y nadie lo renueva, tu página no desaparece: sale una pantalla de aviso que dice que la conexión «no es segura», y la mayoría de los visitantes se va sin leer más. Para un negocio, eso es perder clientes en silencio.</p>
+
+<p>La buena noticia: revisar la fecha toma un minuto y no necesitas instalar nada.</p>
+
+<h2>Cómo revisarlo desde tu navegador</h2>
+<ol>
+  <li>Abre tu página en Chrome o Edge.</li>
+  <li>Haz clic en el icono junto a la dirección (el candado o el icono de ajustes, a la izquierda de la URL).</li>
+  <li>Elige «La conexión es segura» y luego «El certificado es válido».</li>
+  <li>Ahí aparece el periodo de validez: desde cuándo y <strong>hasta cuándo</strong> vale. Esa segunda fecha es la que importa.</li>
+</ol>
+<p>En Safari: clic en el candado, luego «Mostrar certificado», y revisa la fecha de vencimiento en los detalles.</p>
+
+<div class="aviso">
+<p><strong>Regla práctica:</strong> si faltan menos de 30 días, ya toca renovar. Si faltan menos de 7, es urgente: cualquier imprevisto te deja con la página marcada como no segura.</p>
+</div>
+
+<h2>Por qué vence un SSL si «era automático»</h2>
+<ul>
+  <li><strong>La renovación automática falló en silencio.</strong> Pasa cuando cambió algo en el servidor o en el dominio y el proceso de renovación ya no puede comprobar que la página es tuya.</li>
+  <li><strong>Cambiaste de hosting o de plan</strong> y el certificado quedó en el servicio anterior.</li>
+  <li><strong>El certificado era manual</strong> (de pago, anual) y el aviso de renovación llegó a un correo que nadie revisa.</li>
+  <li><strong>El dominio o el DNS cambiaron</strong> y la validación automática dejó de pasar.</li>
+</ul>
+<p>El patrón es siempre el mismo: nadie se entera hasta que un cliente ve el aviso. El SSL no avisa en tu página; avisa en la pantalla de tus visitantes.</p>
+
+<h2>Qué hacer si está por vencer</h2>
+<ol>
+  <li>Entra al panel de tu hosting (cPanel, Plesk o el panel de tu proveedor) y busca la sección SSL/TLS o «Certificados».</li>
+  <li>Si hay opción de renovación automática (por ejemplo Let's Encrypt o AutoSSL), actívala y verifica que la fecha nueva ya aparezca en el navegador.</li>
+  <li>Si el certificado es de pago, renueva con el emisor y vuelve a instalarlo; después confirma en el navegador que la fecha cambió.</li>
+  <li>Revisa también los subdominios que uses (tienda, reservas, correo web): cada uno puede tener su propia fecha.</li>
+</ol>
+
+<h2>La parte que casi nadie hace: vigilarlo</h2>
+<p>Revisar hoy resuelve hoy. El problema vuelve en 90 días o en un año, cuando ya nadie se acuerda. Por eso el SSL es una de las cosas que un servicio de mantenimiento vigila de forma continua, junto con el disco del servidor, las actualizaciones de WordPress y los respaldos: avisar <em>antes</em> de que venza, no cuando el cliente ya vio el aviso.</p>
+
+<div class="cta">
+<h2>¿Quieres que lo revisemos por ti?</h2>
+<p>Timepatch vigila tu servidor VPS y tu WordPress juntos: certificado SSL, disco, caídas, actualizaciones, PHP y respaldos. La primera revisión es gratis, sin tarjeta y sin tocar nada: te decimos qué encontramos y qué haríamos, y nada se ejecuta sin tu aprobación.</p>
+<a class="boton" href="mailto:hola@timepatch.dev?subject=Revision%20gratis%20(guia-ssl)">Pedir mi revisión gratis</a>
+</div>
+
+</div></main>
+<footer><div class="wrap">
+<a href="/">Inicio</a><a href="/seguridad.html">Seguridad</a><a href="/privacidad.html">Privacidad</a><a href="/terminos.html">Términos</a>
+<p style="margin-top:12px">Timepatch — Tu web cuidada, sin sorpresas. hola@timepatch.dev</p>
+</div></footer>
+</body>
+</html>
