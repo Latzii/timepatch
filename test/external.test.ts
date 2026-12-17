@@ -16,10 +16,12 @@ import {
   compareVersions,
   hostBypassesProxy,
   normalizeExternalUrl,
+  parseAuthorSlug,
   parseGeneratorVersion,
   parseReadmeVersion,
   probeTlsCertificate,
   proxyForHost,
+  serverHeaderExposesVersion,
   type TlsCertificateInfo,
 } from '../src/collectors/external';
 import { diagnoseExternal } from '../src/diagnose/external';
@@ -91,6 +93,8 @@ function wpRoutes(homepage: string, headers: Record<string, string> = ALL_HEADER
   return {
     'https://tienda-ejemplo.mx/': { status: 200, body: homepage, headers },
     'https://tienda-ejemplo.mx/readme.html': { status: 404, body: 'nope' },
+    'https://tienda-ejemplo.mx/xmlrpc.php': { status: 404, body: 'nope' },
+    'https://tienda-ejemplo.mx/?author=1': { status: 404, body: 'nope' },
     'https://api.wordpress.org/core/version-check/1.7/': { status: 200, body: WP_VERSION_CHECK },
   };
 }
@@ -111,6 +115,13 @@ function externalReport(patch: {
   latestVersion?: string | null;
   headersMissing?: string[];
   headersPresent?: string[];
+  wpVersionExposed?: boolean;
+  exposureSources?: string[];
+  serverHeader?: string | null;
+  serverVersionExposed?: boolean;
+  xmlrpcActive?: boolean | null;
+  authorEnumeration?: boolean | null;
+  authorSlug?: string | null;
 }): ExternalReport {
   const url = patch.url ?? 'https://tienda-ejemplo.mx/';
   return {
@@ -138,6 +149,15 @@ function externalReport(patch: {
       version: patch.wpVersion === undefined ? '7.1.5' : patch.wpVersion,
       latestVersion: patch.latestVersion === undefined ? '7.1.5' : patch.latestVersion,
       signals: ['meta generator'],
+      versionExposed: patch.wpVersionExposed ?? false,
+      exposureSources: patch.exposureSources ?? [],
+    },
+    exposure: {
+      serverHeader: patch.serverHeader === undefined ? 'nginx' : patch.serverHeader,
+      serverVersionExposed: patch.serverVersionExposed ?? false,
+      xmlrpcActive: patch.xmlrpcActive === undefined ? false : patch.xmlrpcActive,
+      authorEnumeration: patch.authorEnumeration === undefined ? false : patch.authorEnumeration,
+      authorSlug: patch.authorSlug === undefined ? null : patch.authorSlug,
     },
     headers: {
       present: patch.headersPresent ?? ['strict-transport-security', 'content-security-policy', 'x-content-type-options', 'x-frame-options', 'referrer-policy'],
@@ -238,6 +258,50 @@ describe('colector externo (HTTP/TLS mockeados)', () => {
     assert.equal(compareVersions('6.8.1', '6.8.1'), 0);
     assert.equal(compareVersions('7.0', '6.9.9'), 1);
     assert.equal(compareVersions('7.1.5', '7.1.5'), 0);
+  });
+
+  it('detecta exposición: versión WP, Server, XML-RPC y autor', async () => {
+    const routes = wpRoutes(WP_HOMEPAGE, { ...ALL_HEADERS, server: 'nginx/1.24.0 (Ubuntu)' });
+    routes['https://tienda-ejemplo.mx/readme.html'] = { status: 200, body: WP_README };
+    routes['https://tienda-ejemplo.mx/xmlrpc.php'] = { status: 405, body: 'XML-RPC server accepts POST requests only.' };
+    routes['https://tienda-ejemplo.mx/?author=1'] = { status: 301, body: '', headers: { location: 'https://tienda-ejemplo.mx/author/admin/' } };
+    const r = await collectExternal('https://tienda-ejemplo.mx/', {
+      fetchImpl: makeFetch(routes),
+      tlsProbe: async () => fakeCert(58),
+    });
+    assert.equal(r.wordpress.versionExposed, true);
+    assert.ok(r.wordpress.exposureSources.includes('meta generator'));
+    assert.ok(r.wordpress.exposureSources.includes('readme.html'));
+    assert.equal(r.exposure.serverHeader, 'nginx/1.24.0 (Ubuntu)');
+    assert.equal(r.exposure.serverVersionExposed, true);
+    assert.equal(r.exposure.xmlrpcActive, true);
+    assert.equal(r.exposure.authorEnumeration, true);
+    assert.equal(r.exposure.authorSlug, 'admin');
+  });
+
+  it('sitio endurecido: sin exposición que acusar', async () => {
+    const routes = wpRoutes(WP_HOMEPAGE_NO_VERSION, { ...ALL_HEADERS, server: 'nginx' });
+    const r = await collectExternal('https://tienda-ejemplo.mx/', {
+      fetchImpl: makeFetch(routes),
+      tlsProbe: async () => fakeCert(58),
+    });
+    assert.equal(r.wordpress.versionExposed, false);
+    assert.equal(r.exposure.serverVersionExposed, false);
+    assert.equal(r.exposure.xmlrpcActive, false);
+    assert.equal(r.exposure.authorEnumeration, false);
+    assert.equal(r.exposure.authorSlug, null);
+  });
+
+  it('serverHeaderExposesVersion y parseAuthorSlug', () => {
+    assert.equal(serverHeaderExposesVersion('nginx/1.24.0 (Ubuntu)'), true);
+    assert.equal(serverHeaderExposesVersion('Apache/2.4.58 (Ubuntu)'), true);
+    assert.equal(serverHeaderExposesVersion('nginx'), false);
+    assert.equal(serverHeaderExposesVersion('cloudflare'), false);
+    assert.equal(serverHeaderExposesVersion(null), false);
+    assert.equal(parseAuthorSlug('https://ejemplo.mx/author/admin/'), 'admin');
+    assert.equal(parseAuthorSlug('/author/isaac/'), 'isaac');
+    assert.equal(parseAuthorSlug('https://ejemplo.mx/'), null);
+    assert.equal(parseAuthorSlug(null), null);
   });
 
   it('parseGeneratorVersion y parseReadmeVersion extraen versiones', () => {
@@ -419,6 +483,39 @@ describe('diagnóstico externo por reglas', () => {
     assert.ok(f);
     assert.equal(f.severity, 'warning');
     assert.match(f.evidence, /content-security-policy, x-frame-options/);
+  });
+
+  it('exposición pública: 4 hallazgos nuevos con evidencia', () => {
+    const d = diagnoseExternal(externalReport({
+      wpVersionExposed: true,
+      exposureSources: ['meta generator', 'readme.html'],
+      serverHeader: 'nginx/1.24.0 (Ubuntu)',
+      serverVersionExposed: true,
+      xmlrpcActive: true,
+      authorEnumeration: true,
+      authorSlug: 'admin',
+    }));
+    const wp = d.findings.find((f) => f.title.includes('Versión de WordPress expuesta'));
+    assert.ok(wp);
+    assert.equal(wp.severity, 'info');
+    assert.match(wp.evidence, /meta generator, readme\.html/);
+    const srv = d.findings.find((f) => f.title.includes('Versión del servidor expuesta'));
+    assert.ok(srv);
+    assert.equal(srv.severity, 'info');
+    assert.match(srv.evidence, /nginx\/1\.24\.0/);
+    const xml = d.findings.find((f) => f.title.includes('XML-RPC activo'));
+    assert.ok(xml);
+    assert.equal(xml.severity, 'warning');
+    const auth = d.findings.find((f) => f.title.includes('Enumeración de autor'));
+    assert.ok(auth);
+    assert.equal(auth.severity, 'warning');
+    assert.match(auth.evidence, /\/author\/admin\//);
+  });
+
+  it('sin exposición (o sin probar) no se acusa nada nuevo', () => {
+    const d = diagnoseExternal(externalReport({ xmlrpcActive: null, authorEnumeration: null }));
+    assert.ok(!d.findings.some((f) => /expuesta|XML-RPC|Enumeración/.test(f.title)));
+    assert.equal(d.findings.length, 0);
   });
 
   it('cada hallazgo cita evidencia concreta', () => {

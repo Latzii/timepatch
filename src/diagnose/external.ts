@@ -15,6 +15,9 @@
  *     advertencia; certificado ilegible por TLS crítico.
  *   - WordPress desactualizado (versión detectada < última pública): crítico.
  *   - Cabeceras de seguridad básicas ausentes: una advertencia que las lista.
+ *   - Exposición pública: versión de WP visible (info, aunque esté al
+ *     día), versión del servidor en Server (info), XML-RPC activo
+ *     (advertencia), enumeración de autor (advertencia).
  */
 import type { Diagnosis, ExternalReport, Finding, Severity } from '../types';
 import { compareVersions } from '../collectors/external';
@@ -33,7 +36,7 @@ function finding(severity: Severity, category: Finding['category'], title: strin
 export function diagnoseExternal(report: ExternalReport): Diagnosis {
   counter = 0;
   const findings: Finding[] = [];
-  const { http, ssl, wordpress, headers } = report;
+  const { http, ssl, wordpress, headers, exposure } = report;
 
   // Disponibilidad
   if (!http.ok) {
@@ -117,6 +120,43 @@ export function diagnoseExternal(report: ExternalReport): Diagnosis {
     }
   }
 
+  // Versión de WordPress expuesta (aunque esté al día, regala el dato
+  // a quien busca sitios con una vulnerabilidad de esa versión).
+  if (wordpress.detected && wordpress.versionExposed && wordpress.version) {
+    findings.push(
+      finding('info', 'wordpress', 'Versión de WordPress expuesta',
+        `${report.host} muestra su versión exacta de WordPress (${wordpress.version}) a cualquier visitante. Estar al día es lo importante, pero esconder el número reduce el reconocimiento automático de ataques.`,
+        `WordPress ${wordpress.version} visible vía: ${wordpress.exposureSources.join(', ')}`),
+    );
+  }
+
+  // Versión del servidor web en la cabecera Server.
+  if (exposure.serverVersionExposed && exposure.serverHeader) {
+    findings.push(
+      finding('info', 'headers', 'Versión del servidor expuesta',
+        `La cabecera Server de ${report.host} anuncia el software y su versión exacta. Ocultarla (server_tokens off en Nginx, ServerTokens Prod en Apache) es un endurecimiento básico.`,
+        `Server: ${exposure.serverHeader}`),
+    );
+  }
+
+  // XML-RPC activo: superficie clásica de fuerza bruta y pingback.
+  if (exposure.xmlrpcActive === true) {
+    findings.push(
+      finding('warning', 'wordpress', 'XML-RPC activo',
+        `${report.host} responde en /xmlrpc.php. Si no se usa (apps móviles viejas, Jetpack), conviene desactivarlo: es una vía clásica de fuerza bruta contra contraseñas y de abuso de pingbacks.`,
+        'GET /xmlrpc.php -> activo (405 / «XML-RPC server accepts POST requests only»)'),
+    );
+  }
+
+  // Enumeración de autor: revela nombres de usuario para fuerza bruta.
+  if (exposure.authorEnumeration === true) {
+    findings.push(
+      finding('warning', 'wordpress', 'Enumeración de autor posible',
+        `${report.host} permite descubrir nombres de usuario${exposure.authorSlug ? ` (p. ej. «${exposure.authorSlug}»)` : ''} con /?author=1. Con el usuario conocido, un atacante solo necesita adivinar la contraseña.`,
+        `GET /?author=1${exposure.authorSlug ? ` -> /author/${exposure.authorSlug}/` : ' -> archivo de autor (200)'}`),
+    );
+  }
+
   // Cabeceras de seguridad (solo si la web respondió)
   if (http.ok && headers.missing.length > 0) {
     findings.push(
@@ -128,10 +168,11 @@ export function diagnoseExternal(report: ExternalReport): Diagnosis {
 
   const critical = findings.filter((f) => f.severity === 'critical').length;
   const warning = findings.filter((f) => f.severity === 'warning').length;
+  const info = findings.filter((f) => f.severity === 'info').length;
   const summary =
     findings.length === 0
       ? `Web sana desde fuera: ${report.host} responde, el certificado está vigente y no faltan cabeceras básicas.`
-      : `Chequeo externo de ${report.host}: ${findings.length} hallazgo(s): ${critical} crítico(s), ${warning} advertencia(s). ` +
+      : `Chequeo externo de ${report.host}: ${findings.length} hallazgo(s): ${critical} crítico(s), ${warning} advertencia(s), ${info} informativo(s). ` +
         (critical > 0 ? 'Hay problemas que conviene atender pronto.' : 'Nada urgente, pero hay mantenimiento pendiente.');
 
   return {

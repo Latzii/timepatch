@@ -1,0 +1,26 @@
+[Unit]
+Description=Timepatch — agente residente que cuida este servidor y su WordPress
+After=network.target nginx.service mariadb.service
+
+[Service]
+Type=simple
+# Usuario dedicado sin privilegios para colectar; los arreglos aprobados
+# corren aparte con sudo acotado, nunca desde este demonio.
+User=timepatch
+WorkingDirectory=/opt/timepatch
+ExecStart=/usr/bin/node /opt/timepatch/dist/src/cli.js agent daemon
+Restart=always
+RestartSec=30
+Environment=TIMEPATCH_STATE=/var/lib/timepatch/state.json
+Environment=TIMEPATCH_WP_PATH=/var/www/wordpress
+Environment=TIMEPATCH_SERVICES=nginx,mariadb,php8.3-fpm
+# Cerebro local (opcional, VPS de 2 GB+): descomentar con Ollama o llama.cpp
+# Environment=TIMEPATCH_LOCAL_ENABLED=true
+# Environment=TIMEPATCH_LOCAL_MODEL=qwen2.5:0.5b
+# Environment=TIMEPATCH_LOCAL_URL=http://127.0.0.1:11434
+# Avisos (opcional):
+# Environment=TIMEPATCH_WEBHOOK=https://...
+# Environment=TIMEPATCH_EMAIL=hola@timepatch.dev
+
+[Install]
+WantedBy=multi-user.target

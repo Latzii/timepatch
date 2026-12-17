@@ -122,6 +122,23 @@ export interface ExternalReport {
     latestVersion: string | null;
     /** Señales que respaldan la detección (generator, wp-content, readme...). */
     signals: string[];
+    /** true si la versión exacta es visible para cualquiera (aunque esté al día). */
+    versionExposed: boolean;
+    /** Fuentes que exponen la versión (meta generator, readme.html, assets ?ver=). */
+    exposureSources: string[];
+  };
+  /** Superficie de exposición pública (solo lectura, peticiones públicas). */
+  exposure: {
+    /** Cabecera Server tal cual (null si no vino). */
+    serverHeader: string | null;
+    /** true si la cabecera Server trae número de versión (nginx/1.24.0, Apache/2.4...). */
+    serverVersionExposed: boolean;
+    /** true si /xmlrpc.php responde como activo; null si no se probó (sin WP). */
+    xmlrpcActive: boolean | null;
+    /** true si /?author=1 permite enumerar usuarios; null si no se probó. */
+    authorEnumeration: boolean | null;
+    /** Slug de usuario revelado por la enumeración (null si no se reveló). */
+    authorSlug: string | null;
   };
   headers: {
     /** Cabeceras de seguridad básicas presentes en la respuesta. */
@@ -131,7 +148,7 @@ export interface ExternalReport {
   };
 }
 
-export type ProviderName = 'rules' | 'gemini' | 'claude';
+export type ProviderName = 'rules' | 'gemini' | 'claude' | 'local';
 
 export interface Diagnosis {
   serverId: string;

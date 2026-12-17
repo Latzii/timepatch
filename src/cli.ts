@@ -12,6 +12,7 @@
  *   timepatch audit [--limit N]                          Muestra la auditoría
  *   timepatch status                                     Estado de los proveedores de IA
  *   timepatch plans                                      Lista los planes guardados
+ *   timepatch agent once|daemon|simulate|panel           Agente residente en el servidor (colecta, detecta, recuerda, avisa)
  *
  * Flujo: check → diagnose → plan → approve --dry-run → execute.
  * Sin dry-run registrado en la auditoría, `approve` se niega (R7).
@@ -31,7 +32,12 @@ import { buildPlan } from './plan';
 import { approvePlan, executePlan, PlanStore, stopController } from './approval';
 import { AuditLog, defaultDataDir } from './audit';
 import { SSH_GUARD_DEFAULT_PATH, buildAuthorizedKeysLine } from './ssh-hardening';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { collectLocal, defaultConfig, makeNotifier, runDaemon, tick } from './agent/daemon';
+import { JsonStore } from './agent/incidents';
+import { planFor } from './agent/repair';
+import { renderPanel, servePanel } from './agent/panel';
+import { runScenario, scenarios } from './agent/simulate';
 import type { ExternalReport, ProviderName, ServerReport, SshTarget } from './types';
 
 function usage(): void {
@@ -139,6 +145,7 @@ function printExternalReport(r: ExternalReport): void {
     console.log('  WordPress: no detectado');
   }
   console.log(`  Cabeceras de seguridad: ${r.headers.present.length > 0 ? `presentes: ${r.headers.present.join(', ')}` : 'ninguna presente'}${r.headers.missing.length > 0 ? ` — faltan: ${r.headers.missing.join(', ')}` : ''}`);
+  console.log(`  Exposición: Server: ${r.exposure.serverHeader ?? '(sin cabecera)'}${r.exposure.serverVersionExposed ? ' (versión visible)' : ''} · XML-RPC: ${r.exposure.xmlrpcActive === null ? 'no probado' : r.exposure.xmlrpcActive ? 'ACTIVO' : 'inactivo'} · Enumeración de autor: ${r.exposure.authorEnumeration === null ? 'no probada' : r.exposure.authorEnumeration ? `POSIBLE${r.exposure.authorSlug ? ` (${r.exposure.authorSlug})` : ''}` : 'no'}${r.wordpress.versionExposed ? ` · Versión WP visible vía: ${r.wordpress.exposureSources.join(', ')}` : ''}`);
 }
 
 function printReport(r: ServerReport): void {
@@ -338,6 +345,46 @@ valida); no abre shell ni reenvía puertos. El usuario nunca es root.`);
           console.log(`  ${s.name}: ${s.ok ? 'DISPONIBLE' : 'no disponible'} — ${s.reason}`);
         }
         console.log('\nCosto: rules $0 · gemini $0 en desarrollo (GEMINI_API_KEY) · claude solo con créditos del programa Claude for Startups.');
+        break;
+      }
+      case 'agent': {
+        const sub = args[1] ?? 'once';
+        const cfg = defaultConfig();
+        if (sub === 'daemon') {
+          console.log(`Timepatch residente: ciclo cada ${cfg.intervalMs / 1000}s, estado en ${cfg.statePath}`);
+          await runDaemon(cfg);
+        } else if (sub === 'simulate') {
+          for (const scenario of scenarios) {
+            const state = await runScenario(scenario);
+            const open = state.incidents.filter((i) => i.status === 'open');
+            console.log(`\n[${scenario.name}] ${open.length} incidente(s) abierto(s)`);
+            for (const i of open) {
+              const plan = planFor(i);
+              console.log(`  [${i.severity.toUpperCase()}] ${i.title}`);
+              console.log(`    Causa: ${i.rootCause}`);
+              console.log(`    Arreglo propuesto: ${plan ? plan.title : 'requiere revisión humana (no se auto-arregla)'}`);
+            }
+          }
+        } else if (sub === 'panel') {
+          const store = new JsonStore(cfg.statePath);
+          const state = store.load();
+          if (args.includes('--serve')) {
+            servePanel(state, process.env.TIMEPATCH_HOST ?? 'servidor');
+            console.log('Panel en http://127.0.0.1:8787 (solo localhost)');
+            await new Promise(() => {});
+          } else {
+            writeFileSync('timepatch-panel.html', renderPanel(state, process.env.TIMEPATCH_HOST ?? 'servidor'));
+            console.log('Panel guardado en timepatch-panel.html');
+          }
+        } else {
+          const store = new JsonStore(cfg.statePath);
+          const state = store.load();
+          const snapshot = await collectLocal(cfg);
+          const { fresh, open } = await tick(state, snapshot, makeNotifier(cfg), cfg.historyLimit);
+          store.save(state);
+          console.log(`Disco ${snapshot.disk.usedPct}% · RAM libre ${snapshot.memory.availableMb} MB · incidentes abiertos ${open.length} (nuevos ${fresh.length})`);
+          for (const i of open) console.log(`  [${i.severity.toUpperCase()}] ${i.title} — ${i.rootCause}`);
+        }
         break;
       }
       default:

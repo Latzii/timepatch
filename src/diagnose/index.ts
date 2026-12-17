@@ -16,12 +16,14 @@ import { ClaudeProvider } from './claude';
 import { GeminiProvider } from './gemini';
 import type { AiProvider } from './gemini';
 import { diagnoseByRules } from './rules';
+import { LocalProvider } from './local';
 import { scanForInjection } from '../policy';
 
 export { diagnoseByRules } from './rules';
 export { diagnoseExternal } from './external';
 export { ClaudeProvider } from './claude';
 export { GeminiProvider, parseGeminiJson } from './gemini';
+export { LocalProvider } from './local';
 
 export function getProvider(name: ProviderName): AiProvider {
   switch (name) {
@@ -29,6 +31,8 @@ export function getProvider(name: ProviderName): AiProvider {
       return new GeminiProvider();
     case 'claude':
       return new ClaudeProvider();
+    case 'local':
+      return new LocalProvider();
     case 'rules':
     default:
       return {
@@ -66,7 +70,7 @@ export function sanitizeDiagnosis(diagnosis: Diagnosis): Diagnosis {
 
 /** Estado de los tres proveedores (para `timepatch status`). */
 export function providerStatus(): { name: ProviderName; ok: boolean; reason: string }[] {
-  return (['rules', 'gemini', 'claude'] as ProviderName[]).map((name) => {
+  return (['rules', 'local', 'gemini', 'claude'] as ProviderName[]).map((name) => {
     const p = getProvider(name);
     const s = p.available();
     return { name, ok: s.ok, reason: s.reason };

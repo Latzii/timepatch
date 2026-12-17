@@ -8,6 +8,9 @@
  *   - WordPress: meta generator, wp-content/wp-includes, readme.html y
  *     la última versión pública en api.wordpress.org.
  *   - Cabeceras de seguridad básicas presentes/ausentes.
+ *   - Exposición pública: versión de WP visible (generator/readme/assets),
+ *     versión del servidor en la cabecera Server, XML-RPC activo y
+ *     enumeración de autor (/?author=1).
  *
  * Qué NO mide (límites honestos): disco, carga, PHP, plugins/temas
  * instalados, respaldos, uptime histórico. Para eso sigue haciendo falta
@@ -35,6 +38,7 @@ export const SECURITY_HEADERS = [
 
 export const DEFAULT_TIMEOUT_MS = 10_000;
 const README_TIMEOUT_MS = 5_000;
+const PROBE_TIMEOUT_MS = 5_000;
 const LATEST_WP_TIMEOUT_MS = 5_000;
 const WP_VERSION_CHECK_URL = 'https://api.wordpress.org/core/version-check/1.7/';
 const USER_AGENT = 'Timepatch/0.1 (+https://timepatch.dev)';
@@ -241,6 +245,19 @@ export function parseGeneratorVersion(html: string): string | null {
   return m ? m[1] : null;
 }
 
+/** ¿La cabecera Server trae número de versión? "nginx/1.24.0 (Ubuntu)", "Apache/2.4.58". */
+export function serverHeaderExposesVersion(header: string | null): boolean {
+  if (!header) return false;
+  return /[A-Za-z][\w.-]*\/\d+\.\d+/.test(header);
+}
+
+/** Slug revelado por una redirección /author/<slug>/ (enumeración de autor). */
+export function parseAuthorSlug(location: string | null): string | null {
+  if (!location) return null;
+  const m = location.match(/\/author\/([^/?#]+)/i);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
 /** Versión del readme.html de WordPress: "Version 6.8" cerca del inicio. */
 export function parseReadmeVersion(html: string): string | null {
   const m = html.match(/Version\s+(\d+\.\d+(?:\.\d+)?)/i);
@@ -276,6 +293,7 @@ export async function collectExternal(input: string, opts: ExternalCollectorOpti
   let httpError: string | null = null;
   let homepageHtml = '';
   let headerNames: string[] = [];
+  let serverHeader: string | null = null;
   const start = Date.now();
   try {
     const res = await fetchWithTimeout(fetchImpl, url.toString(), timeoutMs, {
@@ -286,6 +304,7 @@ export async function collectExternal(input: string, opts: ExternalCollectorOpti
     httpStatus = res.status;
     finalUrl = res.url || url.toString();
     headerNames = [...res.headers.keys()].map((h) => h.toLowerCase());
+    serverHeader = res.headers.get('server');
     if (res.status >= 200 && res.status < 400) {
       homepageHtml = await res.text();
     }
@@ -325,19 +344,26 @@ export async function collectExternal(input: string, opts: ExternalCollectorOpti
 
   // 3. Detección de WordPress (solo si la página principal respondió).
   const signals: string[] = [];
+  const exposureSources: string[] = [];
   let wpVersion: string | null = null;
   let latestVersion: string | null = null;
   if (homepageHtml) {
     const generatorVersion = parseGeneratorVersion(homepageHtml);
     if (generatorVersion) {
       signals.push('meta generator');
+      exposureSources.push('meta generator');
       wpVersion = generatorVersion;
     }
     if (/wp-content\//i.test(homepageHtml)) signals.push('wp-content');
     if (/wp-includes\//i.test(homepageHtml)) signals.push('wp-includes');
     if (/\/wp-json\//i.test(homepageHtml)) signals.push('wp-json');
-    if (signals.length > 0 && !wpVersion) {
-      // Sin versión en el generator, readme.html es la segunda fuente.
+    // Assets del core con ?ver=x.y: la versión viaja en cada CSS/JS.
+    if (/wp-(?:content|includes)\/[^"']*[?&]ver=\d+\.\d+/i.test(homepageHtml)) {
+      exposureSources.push('assets ?ver=');
+    }
+    if (signals.length > 0) {
+      // readme.html se revisa siempre que hay WP: además de ser la
+      // segunda fuente de versión, su sola accesibilidad la expone.
       try {
         const readmeUrl = new URL('/readme.html', url.origin).toString();
         const readmeRes = await fetchWithTimeout(fetchImpl, readmeUrl, README_TIMEOUT_MS, {
@@ -345,10 +371,14 @@ export async function collectExternal(input: string, opts: ExternalCollectorOpti
           redirect: 'follow',
         });
         if (readmeRes.status === 200) {
-          const readmeVersion = parseReadmeVersion(await readmeRes.text());
-          if (readmeVersion) {
-            signals.push('readme.html');
-            wpVersion = readmeVersion;
+          const readmeHtml = await readmeRes.text();
+          const readmeVersion = parseReadmeVersion(readmeHtml);
+          // El readme accesible ya es exposición, traiga o no la
+          // línea "Version x.y" (las versiones nuevas de WP no la traen).
+          if (readmeVersion || /WordPress/i.test(readmeHtml)) {
+            if (!signals.includes('readme.html')) signals.push('readme.html');
+            exposureSources.push('readme.html');
+            if (!wpVersion && readmeVersion) wpVersion = readmeVersion;
           }
         }
       } catch {
@@ -357,6 +387,46 @@ export async function collectExternal(input: string, opts: ExternalCollectorOpti
     }
   }
   const wpDetected = signals.length > 0;
+  const wpVersionExposed = wpDetected && wpVersion !== null && exposureSources.length > 0;
+
+  // 3b. XML-RPC y enumeración de autor (solo si hay WordPress; GET
+  // públicos de solo lectura, sin seguir redirecciones que oculten
+  // la evidencia).
+  let xmlrpcActive: boolean | null = null;
+  let authorEnumeration: boolean | null = null;
+  let authorSlug: string | null = null;
+  if (wpDetected) {
+    try {
+      const xmlrpcRes = await fetchWithTimeout(fetchImpl, new URL('/xmlrpc.php', url.origin).toString(), PROBE_TIMEOUT_MS, {
+        headers: { 'User-Agent': USER_AGENT },
+        redirect: 'manual',
+      });
+      const body = xmlrpcRes.status === 200 ? await xmlrpcRes.text() : '';
+      xmlrpcActive =
+        xmlrpcRes.status === 405 ||
+        /XML-RPC server accepts POST requests only/i.test(body);
+    } catch {
+      xmlrpcActive = null; // no se pudo probar: no se acusa ni se absuelve
+    }
+    try {
+      const authorRes = await fetchWithTimeout(fetchImpl, new URL('/?author=1', url.origin).toString(), PROBE_TIMEOUT_MS, {
+        headers: { 'User-Agent': USER_AGENT },
+        redirect: 'manual',
+      });
+      authorSlug = parseAuthorSlug(authorRes.headers.get('location'));
+      if (authorSlug) {
+        authorEnumeration = true;
+      } else if (authorRes.status === 200) {
+        // Sin redirección pero con archivo de autor servido en 200.
+        const body = await authorRes.text();
+        authorEnumeration = /\/author\/[^/"']+/i.test(body) || /class=["'][^"']*\bauthor\b/i.test(body);
+      } else {
+        authorEnumeration = false;
+      }
+    } catch {
+      authorEnumeration = null;
+    }
+  }
 
   // 4. Última versión pública de WordPress (solo si se detectó WP).
   if (wpDetected) {
@@ -379,7 +449,14 @@ export async function collectExternal(input: string, opts: ExternalCollectorOpti
     source: 'external',
     http: { ok: httpStatus !== null, status: httpStatus, latencyMs, finalUrl, error: httpError },
     ssl: { present: sslPresent, valid: sslValid, issuer: sslIssuer, expiresAt: sslExpiresAt, daysLeft: sslDaysLeft, error: sslError },
-    wordpress: { detected: wpDetected, version: wpVersion, latestVersion, signals },
+    wordpress: { detected: wpDetected, version: wpVersion, latestVersion, signals, versionExposed: wpVersionExposed, exposureSources },
+    exposure: {
+      serverHeader,
+      serverVersionExposed: serverHeaderExposesVersion(serverHeader),
+      xmlrpcActive,
+      authorEnumeration,
+      authorSlug,
+    },
     headers: { present: [...headersPresent], missing: [...headersMissing] },
   };
 }

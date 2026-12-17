@@ -93,7 +93,7 @@ timepatch/
 │   └── audit.ts            # Auditoría append-only (JSONL)
 ├── scripts/
 │   └── timepatch-ssh-guard.sh  # Forced command del servidor (R11): valida cada comando contra la allowlist
-├── test/                   # Pruebas con el test runner de Node (73 tests)
+├── test/                   # Pruebas con el test runner de Node (115 tests)
 │   ├── approval.test.ts    # Flujo de aprobación y auditoría
 │   ├── collectors.test.ts  # Colectores demo y parsers SSH
 │   ├── diagnose.test.ts    # Diagnóstico, planes y proveedores
@@ -176,7 +176,7 @@ y Ctrl+C pide una parada limpia entre pasos (R17).
 npm test        # build + node --test dist/test/*.test.js
 ```
 
-73 pruebas que cubren: colectores en demo, parsers de salida SSH,
+115 pruebas que cubren: colectores en demo, parsers de salida SSH,
 diagnóstico por reglas, generación de planes, flujo de aprobación (nada se
 ejecuta sin aprobar, el dry-run no escribe nada), auditoría append-only,
 proveedores (Claude desactivado por defecto, caída segura a reglas) y las
@@ -188,7 +188,10 @@ cortacircuito (R15) y progreso en vivo con parada limpia (R17) — en
 (R11: validación del destino, no-root, llave 600/400, forced command y
 comportamiento real del guard) en `test/ssh-hardening.test.ts`; y
 recolección y ejecución reales contra un servidor SSH falso local en
-`test/ssh-e2e.test.ts` (R8 y R9 por el transporte SSH real).
+`test/ssh-e2e.test.ts` (R8 y R9 por el transporte SSH real); el chequeo
+externo de webs públicas en `test/external.test.ts`; y el agente
+residente (simulaciones de incidentes, memoria, reparación con
+aprobación y rollback, panel) en `test/agent.test.ts`.
 Resultado real en [`docs/verificacion-fase1.md`](docs/verificacion-fase1.md)
 y estado de cada requisito en [`docs/seguridad-r1-r17.md`](docs/seguridad-r1-r17.md).
 
@@ -343,6 +346,64 @@ llaves: `git status` no debe mostrar `data/`, `.env` ni archivos
   real está probado contra el servidor falso local, no contra un VPS).
   También falta de Isaac: VPS de prueba, correo hola@timepatch.dev,
   constituir la empresa.
+
+## Agente residente (17 dic 2026)
+
+El checklist externo (6 hallazgos) fue solo la puerta de entrada. El valor
+de Timepatch es el agente viviendo EN el servidor:
+
+- **Demonio ligero** (`timepatch agent daemon`, unidad systemd en
+  `scripts/timepatch-agent.service`): colecta cada 5 minutos disco, RAM,
+  CPU, servicios, intentos SSH fallidos (auth.log), errores 5xx
+  (access.log), hashes de archivos WordPress contra línea base, plugins
+  desactualizados y edad del respaldo. Sin dependencias pesadas: solo Node.
+- **Memoria de incidentes** (JSON atómico): tendencias, no fotos. "El
+  disco subió de 71% a 92% en 6 días: se llena en ~2 días". Avisa solo de
+  incidentes nuevos, por webhook y/o correo local; los que desaparecen se
+  marcan resueltos.
+- **Auto-reparación con aprobación**: cada incidente trae plan con causa
+  raíz, respaldo previo, verificación y rollback. Sin aprobación no se
+  toca nada; si la verificación falla, el rollback corre solo. Archivo WP
+  modificado y otros casos ambiguos NO se auto-arreglan: requieren humano.
+- **Cerebro local gratuito** (`--provider local`): modelo de pesos
+  abiertos (Qwen2.5 0.5B/1.5B, Llama 3.2 1B) vía Ollama o llama.cpp,
+  datos sin salir del servidor. Honestidad de RAM: en VPS de 1 GB con
+  WordPress el modo correcto sigue siendo reglas ($0, 0 MB extra); el
+  modelo local se recomienda en 2 GB+. Si no responde, cae a reglas y lo
+  etiqueta.
+- **Panel** (`timepatch agent panel`): HTML autocontenido con estado e
+  incidentes, sin CDN ni emojis.
+- **Simulaciones** (`timepatch agent simulate`): disco llenándose,
+  servicio caído, plugin vulnerable, fuerza bruta SSH, certificado por
+  vencer y archivo WP modificado, probados en la suite.
+
+Validado en servidor real el 16 dic 2026 (demo.timepatch.dev): ciclo
+detectar -> proponer -> aprobar -> aplicar -> verificar -> rollback,
+de 6 hallazgos a 0. El agente residente aún no está instalado en ese VPS:
+eso requiere aprobación expresa.
+
+### Cómo probarlo
+
+```bash
+npm run build
+
+# Chequeo externo del demo en vivo (solo lectura, sin SSH): debe dar 0 hallazgos
+node dist/src/cli.js check https://demo.timepatch.dev
+
+# Simulaciones de incidentes del agente residente (sin tocar ningún servidor)
+node dist/src/cli.js agent simulate
+
+# Panel HTML autocontenido desde el estado local (queda en timepatch-panel.html;
+# con --serve se sirve solo en http://127.0.0.1:8787)
+TIMEPATCH_STATE=/tmp/timepatch-state.json node dist/src/cli.js agent panel
+
+# Un ciclo de colecta local en esta máquina (escribe solo el estado indicado)
+TIMEPATCH_STATE=/tmp/timepatch-state.json node dist/src/cli.js agent once
+
+# Suite completa
+npm test
+```
+
 
 ## Licencia
 
