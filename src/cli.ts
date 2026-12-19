@@ -12,7 +12,7 @@
  *   timepatch audit [--limit N]                          Muestra la auditoría
  *   timepatch status                                     Estado de los proveedores de IA
  *   timepatch plans                                      Lista los planes guardados
- *   timepatch agent once|daemon|simulate|panel           Agente residente en el servidor (colecta, detecta, recuerda, avisa)
+ *   timepatch agent once|daemon|simulate|panel|backup [--verify-only]           Agente residente en el servidor (colecta, detecta, recuerda, avisa)
  *
  * Flujo: check → diagnose → plan → approve --dry-run → execute.
  * Sin dry-run registrado en la auditoría, `approve` se niega (R7).
@@ -37,6 +37,7 @@ import { collectLocal, defaultConfig, makeNotifier, runDaemon, tick } from './ag
 import { JsonStore } from './agent/incidents';
 import { planFor } from './agent/repair';
 import { renderPanel, servePanel } from './agent/panel';
+import { createBackup, listBackups, latestValidBackupAgeHours } from './agent/backup';
 import { runScenario, scenarios } from './agent/simulate';
 import type { ExternalReport, ProviderName, ServerReport, SshTarget } from './types';
 
@@ -353,6 +354,24 @@ valida); no abre shell ni reenvía puertos. El usuario nunca es root.`);
         if (sub === 'daemon') {
           console.log(`Timepatch residente: ciclo cada ${cfg.intervalMs / 1000}s, estado en ${cfg.statePath}`);
           await runDaemon(cfg);
+        } else if (sub === 'backup') {
+          if (args.includes('--verify-only')) {
+            const all = listBackups(cfg.backupDir);
+            const age = latestValidBackupAgeHours(cfg.backupDir);
+            for (const b of all) console.log(`${b.valid ? 'VALIDO ' : 'INVALIDO'} ${b.name} — ${b.reason}`);
+            if (age === null) { console.error('Sin respaldo válido.'); process.exit(1); }
+            console.log(`Respaldo válido más reciente: hace ${age.toFixed(1)} h`);
+            if (age > 48) { console.error('Respaldo válido pero viejo (>48 h).'); process.exit(1); }
+          } else {
+            const info = await createBackup({
+              wpPath: cfg.wpPath,
+              backupDir: cfg.backupDir,
+              wpCliArgs: process.getuid?.() === 0 ? ['--allow-root'] : [],
+            });
+            const mb = ((info.manifest?.totalBytes ?? 0) / 1048576).toFixed(1);
+            console.log(`Respaldo verificado: ${info.name} (${mb} MB, manifiesto SHA-256 OK) en ${cfg.backupDir}`);
+            if (info.pruned.length) console.log(`Retención: borrados ${info.pruned.length} respaldo(s) viejo(s): ${info.pruned.join(', ')}`);
+          }
         } else if (sub === 'simulate') {
           for (const scenario of scenarios) {
             const state = await runScenario(scenario);

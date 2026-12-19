@@ -1,0 +1,12 @@
+[Unit]
+Description=Timepatch — respaldo verificado diario de WordPress + base de datos
+After=network.target mariadb.service
+
+[Service]
+Type=oneshot
+User=timepatch
+WorkingDirectory=/opt/timepatch
+ExecStart=/usr/bin/node /opt/timepatch/dist/src/cli.js agent backup
+Environment=TIMEPATCH_STATE=/var/lib/timepatch/state.json
+Environment=TIMEPATCH_WP_PATH=/var/www/wordpress
+Environment=TIMEPATCH_BACKUP_DIR=/var/lib/timepatch/backups

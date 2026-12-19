@@ -81,8 +81,8 @@ export function planFor(incident: Incident): RepairPlan | null {
     case 'backup-stale':
       return { ...base, title: 'Crear respaldo ahora y dejarlo programado', risk: 'low',
         backup: [{ title: 'Sin respaldo previo que proteger', command: 'echo ok' }],
-        apply: [{ title: 'Respaldo de WordPress + base de datos', command: 'mkdir -p /root/timepatch-backups && wp db export /root/timepatch-backups/db-$(date +%F).sql --allow-root && tar -czf /root/timepatch-backups/wp-$(date +%F).tar.gz -C /var/www wordpress' }],
-        verify: { title: 'Respaldo de hoy existe', command: 'ls /root/timepatch-backups/wp-$(date +%F).tar.gz' },
+        apply: [{ title: 'Respaldo verificado de WordPress + base de datos (manifiesto SHA-256, retención 7)', command: 'node /opt/timepatch/dist/src/cli.js agent backup' }],
+        verify: { title: 'Respaldo válido y reciente según manifiesto', command: 'node /opt/timepatch/dist/src/cli.js agent backup --verify-only' },
         rollback: [{ title: 'Nada que revertir', command: 'echo ok' }] };
     default:
       // wp-file-changed, memory-pressure, cpu-sustained, http-errors:

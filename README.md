@@ -371,6 +371,12 @@ de Timepatch es el agente viviendo EN el servidor:
   WordPress el modo correcto sigue siendo reglas ($0, 0 MB extra); el
   modelo local se recomienda en 2 GB+. Si no responde, cae a reglas y lo
   etiqueta.
+- **Respaldo verificado** (`timepatch agent backup`, timer diario en
+  `scripts/timepatch-backup.timer`): base de datos + archivos en una
+  carpeta con manifiesto SHA-256. Solo cuenta como respaldo si el
+  manifiesto verifica: un tar corrupto o un db.sql vacío no apagan el
+  incidente "sin respaldo". Creación atómica (staging + rename),
+  retención de los últimos 7. `--verify-only` audita sin crear nada.
 - **Panel** (`timepatch agent panel`): HTML autocontenido con estado e
   incidentes, sin CDN ni emojis.
 - **Simulaciones** (`timepatch agent simulate`): disco llenándose,

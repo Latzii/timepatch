@@ -8,11 +8,12 @@
  * webhook ni correo, los incidentes quedan en el store y el panel.
  */
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { cpus, freemem, loadavg, totalmem } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { detect, hashContent, JsonStore, mergeIncidents, parseHttp5xx, parseSshFailures } from './incidents';
+import { latestValidBackupAgeHours } from './backup';
 import type { AgentState, Incident, Snapshot } from './incidents';
 
 const exec = promisify(execFile);
@@ -22,6 +23,7 @@ export interface AgentConfig {
   wpPath: string;
   services: string[];
   intervalMs: number;
+  backupDir: string;
   webhookUrl: string | null;
   emailTo: string | null;
   /** Cuántos snapshots de historia guardar (tendencias). */
@@ -33,6 +35,8 @@ export const defaultConfig = (): AgentConfig => ({
   wpPath: process.env.TIMEPATCH_WP_PATH ?? '/var/www/wordpress',
   services: (process.env.TIMEPATCH_SERVICES ?? 'nginx,mariadb,php8.3-fpm').split(','),
   intervalMs: Number(process.env.TIMEPATCH_INTERVAL_MS ?? 5 * 60 * 1000),
+  // Junto al estado, NO en /root: el demonio corre sin privilegios y debe poder leerlo.
+  backupDir: process.env.TIMEPATCH_BACKUP_DIR ?? '/var/lib/timepatch/backups',
   webhookUrl: process.env.TIMEPATCH_WEBHOOK ?? null,
   emailTo: process.env.TIMEPATCH_EMAIL ?? null,
   historyLimit: 288, // 24 h a 5 min
@@ -79,12 +83,9 @@ export async function collectLocal(cfg: AgentConfig): Promise<Snapshot> {
     plugins = parsed.map((p) => ({ slug: p.name, version: p.version, latestVersion: p.update_version || null, vulnerable: false }));
   } catch { /* sin WP-CLI: lista vacía, no se inventa */ }
 
-  let backupAgeHours: number | null = null;
-  const backupDir = '/root/timepatch-backups';
-  if (existsSync(backupDir)) {
-    const files = readdirSync(backupDir).map((f) => statSync(join(backupDir, f)).mtimeMs);
-    if (files.length) backupAgeHours = (Date.now() - Math.max(...files)) / 3600000;
-  }
+  // Solo cuenta un respaldo VERIFICADO (manifiesto + SHA-256): un archivo
+  // suelto o corrupto en la carpeta no apaga el incidente.
+  const backupAgeHours = latestValidBackupAgeHours(cfg.backupDir);
 
   return {
     at: new Date().toISOString(),
