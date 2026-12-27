@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Timepatch — Mantenimiento y vigilancia de tu WordPress y servidor VPS</title>
-<meta name="description" content="Agente residente que vigila tu servidor VPS y tu WordPress cada 5 minutos. Caso demo real: 6 hallazgos a 0, con respaldo y rollback demostrado. Primera revisión gratis, sin tarjeta; nada se ejecuta sin tu aprobación.">
+<meta name="description" content="Agente residente que vigila tu servidor VPS y tu WordPress cada 5 minutos, con baseline de hardening de 72 controles y detección de vulnerabilidades con Wordfence Intelligence. Caso demo real: 6 hallazgos a 0. Primera revisión gratis, sin tarjeta; nada se ejecuta sin tu aprobación.">
 <link rel="canonical" href="https://timepatch.dev/">
 <meta property="og:title" content="Timepatch — Mantenimiento y vigilancia de tu WordPress y servidor VPS">
 <meta property="og:description" content="Vigila cada 5 minutos · Avisa · Propone · Tú apruebas · Repara con respaldo y rollback. Caso demo real: 6 hallazgos a 0. Primera revisión gratis, sin tarjeta.">
@@ -73,7 +73,7 @@
         {
           "@type": "Question",
           "name": "¿Por qué no un plugin gratis de seguridad?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Un plugin vive dentro de WordPress: si WordPress cae o deja de cargar, el plugin no puede avisarte. Tampoco ve el disco, la RAM, los servicios, los intentos de fuerza bruta SSH ni la configuración del servidor web. Y un plugin desactualizado es, él mismo, un riesgo. Timepatch vigila servidor y WordPress juntos, desde dentro y desde fuera; puede convivir con tu plugin, no compite con él." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Un plugin vive dentro de WordPress: si WordPress cae o deja de cargar, el plugin no puede avisarte. Tampoco ve el disco, la RAM, los servicios, los intentos de fuerza bruta SSH ni la configuración del servidor web. Y un plugin desactualizado es, él mismo, un riesgo. Timepatch vigila servidor y WordPress juntos, desde dentro y desde fuera, suma la baseline de hardening de 72 controles y la detección de vulnerabilidades con Wordfence Intelligence; puede convivir con tu plugin, no compite con él." }
         }
       ]
     }
@@ -299,6 +299,7 @@
     <nav class="nav-links" aria-label="Secciones">
       <a href="#caso-demo">Caso demo</a>
       <a href="#agente">Agente residente</a>
+      <a href="#plus-seguridad">Plus de seguridad</a>
       <a href="#como-funciona">Cómo funciona</a>
       <a href="#precios">Precios</a>
       <a href="#faq">Preguntas</a>
@@ -315,7 +316,7 @@
       <div>
         <span class="eyebrow"><span class="dot"></span>Agente residente · WordPress + VPS</span>
         <h1 style="margin-top:18px">Tu web cuidada.<br><span>Probado: 6 hallazgos a 0.</span></h1>
-        <p class="sub">Un agente residente vigila tu servidor y tu WordPress cada 5 minutos, te avisa solo de incidentes nuevos y te propone el arreglo en español claro. Nada se repara sin tu aprobación, con respaldo previo y rollback automático. En nuestro servidor demo real, un WordPress recién instalado pasó de 6 hallazgos a 0.</p>
+        <p class="sub">Un agente residente vigila tu servidor y tu WordPress cada 5 minutos, te avisa solo de incidentes nuevos y te propone el arreglo en español claro. Nada se repara sin tu aprobación, con respaldo previo y rollback automático. En nuestro servidor demo real, un WordPress recién instalado pasó de 6 hallazgos a 0. El plus: baseline de hardening de 72 controles y detección de vulnerabilidades conocidas con Wordfence Intelligence.</p>
         <div class="hero-ctas">
           <a class="btn btn-primary" href="mailto:hola@timepatch.dev?subject=Quiero%20mi%20primera%20revisi%C3%B3n%20gratis">Pedir mi revisión gratis <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
           <a class="btn btn-ghost" href="https://demo.timepatch.dev" target="_blank" rel="noopener">Ver el demo en vivo <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
@@ -369,7 +370,7 @@
       <div class="strip-item"><b>Cada <em>5 min</em></b><span>El agente residente revisa servidor y WordPress</span></div>
       <div class="strip-item"><b>6<em> a 0</em></b><span>Hallazgos en el caso demo real, con rollback demostrado</span></div>
       <div class="strip-item"><b>0<em> cambios</em></b><span>Sin tu aprobación explícita, nada se mueve</span></div>
-      <div class="strip-item"><b>1<em> revisión gratis</em></b><span>La primera, sin tarjeta y sin compromiso</span></div>
+      <div class="strip-item"><b>72<em> controles</em></b><span>Baseline de hardening CIS, NIST y OWASP, auditada sin tocar nada</span></div>
     </div>
   </div>
 
@@ -419,7 +420,7 @@
       <div class="section-head">
         <p class="kicker">Agente residente</p>
         <h2>No es una revisión al mes. Vive en tu servidor.</h2>
-        <p class="lead">El agente residente revisa cada 5 minutos y recuerda cómo se comporta tu servidor, para distinguir un incidente nuevo del ruido de siempre. Suite de 121 pruebas automatizadas en verde.</p>
+        <p class="lead">El agente residente revisa cada 5 minutos y recuerda cómo se comporta tu servidor, para distinguir un incidente nuevo del ruido de siempre. Suite de 275 pruebas automatizadas en verde.</p>
       </div>
       <div class="grid-3">
         <div class="card">
@@ -453,6 +454,41 @@
           <p>Si la verificación posterior falla, vuelve solo al estado anterior. Demostrado en vivo en el caso demo: revertir, verificar y reaplicar.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="section" id="plus-seguridad" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Plus de seguridad</p>
+        <h2>Baseline de hardening y Wordfence, dentro de Timepatch</h2>
+        <p class="lead">No es solo vigilar que la web responda. Timepatch suma dos capas que un chequeo común no trae, con su estado real publicado aquí mismo: lo que ya corre, lo que está en código probado y lo que todavía no se aplica.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="ba-head"><h3>Baseline de hardening: 72 controles</h3><span class="pill ok">Auditoría corriendo en el demo</span></div>
+          <p>Catálogo ejecutable en 10 áreas (identidad, SSH, sudo, red, sistema, auditoría, parches, WordPress, respaldo y agente), construido sobre recomendaciones de CIS Benchmarks, NIST SP 800-53 y OWASP, sin inventar medidas.</p>
+          <ul class="ba-list">
+            <li><svg class="icon-sm ok-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><b>Sin root compartido:</b> cada persona entra con su cuenta nominal y su llave; todo acceso queda identificado.</span></li>
+            <li><svg class="icon-sm ok-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><b>Score honesto:</b> cada control queda aprobado, fallando o sin evidencia. Sin evidencia nunca se inventa un aprobado.</span></li>
+            <li><svg class="icon-sm ok-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><b>Anti-bloqueo por diseño:</b> los cierres de riesgo alto exigen segunda sesión probada, acceso de emergencia, respaldo verificado y temporizador que revierte solo si nadie confirma.</span></li>
+            <li><svg class="icon-sm ok-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><b>Agente tokenizado:</b> enrolamiento de un solo uso, credencial propia rotable y revocable, sudo solo con comandos exactos permitidos.</span></li>
+          </ul>
+          <p><b>Estado real:</b> la auditoría de solo lectura ya corre en nuestro servidor demo (score inicial 41%: 14 controles aprobados, 20 fallando, 38 sin evidencia). Los cierres están construidos y probados en código, pero todavía no se ha aplicado ninguno: el primero se hace en sesión con el dueño, un control por ventana y sin acelerar.</p>
+        </div>
+        <div class="card">
+          <div class="ba-head"><h3>Wordfence Intelligence integrado</h3><span class="pill warn">En código probado, falta llave del dueño</span></div>
+          <p>Detección automática de vulnerabilidades conocidas en tu WordPress, cruzando tu inventario local contra la base de Wordfence Intelligence. Automático para detectar; nunca automático para reparar.</p>
+          <ul class="ba-list">
+            <li><svg class="icon-sm ok-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><b>Cruce local y privado:</b> el inventario de core, plugins y temas no sale de tu servidor; la comparación por slug y rango de versiones se hace ahí mismo.</span></li>
+            <li><svg class="icon-sm ok-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><b>Incidente con contexto:</b> cada coincidencia llega con CVE, severidad CVSS y si ya existe parche, en español claro.</span></li>
+            <li><svg class="icon-sm ok-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><b>Actualización en tiempo real:</b> webhook firmado de Wordfence para vulnerabilidades nuevas, sin descargar la base completa a cada rato.</span></li>
+            <li><svg class="icon-sm ok-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><b>Arreglo con aprobación:</b> respaldo previo, actualización, verificación del sitio y rollback si algo falla. Sin parche conocido, decide el dueño.</span></li>
+          </ul>
+          <p><b>Estado real:</b> la integración está construida y probada con registros sintéticos de la forma oficial. Todavía no se valida contra el feed real: falta la llave gratuita del dueño, que se guarda como archivo secreto en su servidor, nunca en el código. Sin llave, el reporte lo dice tal cual en vez de afirmar que no hay vulnerabilidades.</p>
+        </div>
+      </div>
+      <p class="demo-note">Datos de vulnerabilidades: Wordfence Intelligence (Defiant) y CVE/MITRE, con sus avisos de copyright al mostrar cada registro. Timepatch no está afiliado a Wordfence; integra su base pública de vulnerabilidades.</p>
     </div>
   </section>
 
@@ -702,11 +738,6 @@
     </div>
   </section>
 
-  <!-- DECISIÓN DE PRECIOS PENDIENTE DE ISAAC (no es precio final cerrado):
-       se mantiene el ancla $25/$49/$89 USD/mes de la landing y se suma piloto
-       fundador de $19 USD el primer mes que convierte a $25 USD/mes, para
-       resolver la inconsistencia piloto $19->$29 vs landing. Isaac: confirma
-       o ajusta antes de publicar/cobrar. -->
   <section class="section" id="precios" style="padding-top:0">
     <div class="wrap">
       <div class="section-head center">
@@ -732,6 +763,7 @@
             <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Agente residente: revisión cada 5 minutos</li>
             <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Avisos de incidentes nuevos, sin ruido</li>
             <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Planes de arreglo con tu aprobación</li>
+            <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Auditoría baseline de 72 controles y detección Wordfence</li>
             <li><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Reporte mensual en español claro</li>
           </ul>
           <a class="btn btn-ghost" href="mailto:hola@timepatch.dev?subject=Quiero%20el%20plan%20Esencial">Empezar con Esencial</a>
